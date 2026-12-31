@@ -1,0 +1,6 @@
+{
+  "name": "ARENA AI — Project Blackout",
+  "description": "Fundação FPS em primeira pessoa com Three.js, física e colisões modulares, arquitetura de armas e controles para mouse, teclado e toque.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

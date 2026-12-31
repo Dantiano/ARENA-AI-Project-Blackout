@@ -1,0 +1,1114 @@
+import * as THREE from 'three';
+import type { TargetSpec, WeaponId } from './types';
+import type { ProceduralTextureSet } from './textures';
+
+function makeBox(
+  w: number,
+  h: number,
+  d: number,
+  mat: THREE.Material,
+  x = 0,
+  y = 0,
+  z = 0,
+  castShadow = true,
+  receiveShadow = true,
+): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  m.castShadow = castShadow;
+  m.receiveShadow = receiveShadow;
+  return m;
+}
+
+/**
+ * Builds a composite tapered concrete Jersey barrier using ExtrudeGeometry.
+ */
+export function buildJerseyBarrier(
+  length: number,
+  textures: ProceduralTextureSet,
+  castShadow = true,
+): THREE.Group {
+  const group = new THREE.Group();
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.36, 0);
+  shape.lineTo(0.36, 0);
+  shape.lineTo(0.34, 0.24);
+  shape.lineTo(0.16, 0.62);
+  shape.lineTo(0.12, 1.02);
+  shape.lineTo(-0.12, 1.02);
+  shape.lineTo(-0.16, 0.62);
+  shape.lineTo(-0.34, 0.24);
+  shape.closePath();
+
+  const bodyGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: length,
+    bevelEnabled: true,
+    bevelThickness: 0.03,
+    bevelSize: 0.02,
+    bevelSegments: 1,
+  });
+  bodyGeo.translate(0, 0, -length / 2);
+  // Rotate so length runs along X axis (matching collider bounds)
+  bodyGeo.rotateY(Math.PI / 2);
+
+  const concreteMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: textures.concreteColor,
+    bumpMap: textures.concreteBump,
+    bumpScale: 0.03,
+    roughness: 0.88,
+    metalness: 0.05,
+  });
+  const body = new THREE.Mesh(bodyGeo, concreteMat);
+  body.castShadow = castShadow;
+  body.receiveShadow = true;
+  group.add(body);
+
+  // Hazard stripe cap plate (contrasting roughness/color)
+  const capMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: textures.hazardColor,
+    roughness: 0.56,
+    metalness: 0.12,
+  });
+  const cap = makeBox(length * 0.92, 0.09, 0.25, capMat, 0, 1.055, 0, false, true);
+  group.add(cap);
+
+  // Steel lifting brackets
+  const steelMat = new THREE.MeshStandardMaterial({
+    color: 0x3b4045,
+    roughness: 0.35,
+    metalness: 0.82,
+  });
+  group.add(makeBox(0.18, 0.08, 0.12, steelMat, -length * 0.34, 1.08, 0, false, true));
+  group.add(makeBox(0.18, 0.08, 0.12, steelMat, length * 0.34, 1.08, 0, false, true));
+
+  return group;
+}
+
+/**
+ * Builds a composite ISO military cargo container (corrugated walls, corner castings, doors, ribs).
+ */
+export function buildContainer(
+  w: number,
+  h: number,
+  d: number,
+  tintHex: number,
+  textures: ProceduralTextureSet,
+  castShadow = true,
+): THREE.Group {
+  const group = new THREE.Group();
+
+  const shellMat = new THREE.MeshStandardMaterial({
+    color: tintHex,
+    bumpMap: textures.metalCorrugatedBump,
+    bumpScale: 0.045,
+    roughness: 0.68,
+    metalness: 0.35,
+  });
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(tintHex).multiplyScalar(0.68),
+    roughness: 0.42,
+    metalness: 0.72,
+  });
+  const latchMat = new THREE.MeshStandardMaterial({
+    color: 0xa4acb3,
+    roughness: 0.28,
+    metalness: 0.9,
+  });
+
+  // Main corrugated shell
+  group.add(makeBox(w - 0.12, h - 0.12, d - 0.12, shellMat, 0, h / 2, 0, castShadow, true));
+
+  // Corner vertical posts & rails
+  const postS = 0.18;
+  const xs = [-w / 2 + postS / 2, w / 2 - postS / 2];
+  const zs = [-d / 2 + postS / 2, d / 2 - postS / 2];
+  for (const px of xs) {
+    for (const pz of zs) {
+      group.add(makeBox(postS, h, postS, frameMat, px, h / 2, pz, castShadow, true));
+    }
+  }
+  // Top/bottom edge beams along longest axis
+  group.add(makeBox(w, 0.14, d, frameMat, 0, 0.07, 0, false, true));
+  group.add(makeBox(w, 0.14, d, frameMat, 0, h - 0.07, 0, castShadow, true));
+
+  // Door locking bars on one end
+  const isLongX = w >= d;
+  const barCount = 2;
+  for (let i = 0; i < barCount; i++) {
+    const offset = (i === 0 ? -0.32 : 0.32);
+    if (isLongX) {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, h - 0.4, 8), latchMat);
+      bar.position.set(w / 2 + 0.02, h / 2, offset);
+      group.add(bar);
+    } else {
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, h - 0.4, 8), latchMat);
+      bar.position.set(offset, h / 2, d / 2 + 0.02);
+      group.add(bar);
+    }
+  }
+
+  return group;
+}
+
+/**
+ * Builds a military supply crate cluster seated on a timber pallet.
+ */
+export function buildCrateCluster(
+  w: number,
+  h: number,
+  d: number,
+  castShadow = true,
+): THREE.Group {
+  const group = new THREE.Group();
+  const palletMat = new THREE.MeshStandardMaterial({ color: 0x7b6344, roughness: 0.9, metalness: 0.04 });
+  const caseGreen = new THREE.MeshStandardMaterial({ color: 0x45503e, roughness: 0.72, metalness: 0.12 });
+  const caseSand = new THREE.MeshStandardMaterial({ color: 0x8d7b5a, roughness: 0.68, metalness: 0.08 });
+  const metalLatch = new THREE.MeshStandardMaterial({ color: 0x262b30, roughness: 0.32, metalness: 0.86 });
+
+  // Pallet base
+  group.add(makeBox(w, 0.14, d, palletMat, 0, 0.07, 0, castShadow, true));
+  // Lower heavy crate
+  group.add(makeBox(w * 0.92, h * 0.56, d * 0.88, caseGreen, 0, 0.14 + h * 0.28, 0, castShadow, true));
+  // Latches on front/back
+  for (const lx of [-w * 0.28, w * 0.28]) {
+    group.add(makeBox(0.11, 0.16, d * 0.92, metalLatch, lx, 0.14 + h * 0.38, 0, false, true));
+  }
+  // Upper smaller ammo case offset slightly for believable silhouette
+  group.add(
+    makeBox(w * 0.54, h * 0.34, d * 0.66, caseSand, -w * 0.12, 0.14 + h * 0.56 + h * 0.17, 0.04, castShadow, true),
+  );
+  // Secondary dark metal box beside it
+  group.add(
+    makeBox(w * 0.3, h * 0.24, d * 0.54, metalLatch, w * 0.29, 0.14 + h * 0.56 + h * 0.12, -0.05, castShadow, true),
+  );
+
+  return group;
+}
+
+/**
+ * Builds the tall (~11.4m) composite Watchtower landmark visible immediately from spawn.
+ */
+export function buildWatchtower(
+  textures: ProceduralTextureSet,
+  castShadow = true,
+): { group: THREE.Group; beaconMesh: THREE.Mesh } {
+  const group = new THREE.Group();
+
+  const concreteMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: textures.concreteColor,
+    bumpMap: textures.concreteBump,
+    bumpScale: 0.03,
+    roughness: 0.9,
+    metalness: 0.05,
+  });
+  const steelDark = new THREE.MeshStandardMaterial({
+    color: 0x323940,
+    roughness: 0.42,
+    metalness: 0.78,
+  });
+  const cabinPaint = new THREE.MeshStandardMaterial({
+    color: 0x5c645a,
+    roughness: 0.72,
+    metalness: 0.22,
+  });
+  const trimHazard = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: textures.hazardColor,
+    roughness: 0.55,
+    metalness: 0.1,
+  });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x263844,
+    roughness: 0.14,
+    metalness: 0.85,
+  });
+
+  // Concrete plinth base
+  group.add(makeBox(5.2, 0.7, 5.2, concreteMat, 0, 0.35, 0, castShadow, true));
+
+  // Four main steel truss legs
+  const legPositions: Array<[number, number]> = [
+    [-2.0, -2.0],
+    [2.0, -2.0],
+    [-2.0, 2.0],
+    [2.0, 2.0],
+  ];
+  for (const [lx, lz] of legPositions) {
+    group.add(makeBox(0.32, 4.4, 0.32, steelDark, lx, 2.9, lz, castShadow, true));
+  }
+
+  // Horizontal cross braces at mid height
+  group.add(makeBox(4.2, 0.16, 0.16, steelDark, 0, 2.8, -2.0, castShadow, true));
+  group.add(makeBox(4.2, 0.16, 0.16, steelDark, 0, 2.8, 2.0, castShadow, true));
+  group.add(makeBox(0.16, 0.16, 4.2, steelDark, -2.0, 2.8, 0, castShadow, true));
+  group.add(makeBox(0.16, 0.16, 4.2, steelDark, 2.0, 2.8, 0, castShadow, true));
+
+  // Main deck platform (y = 5.05)
+  group.add(makeBox(5.6, 0.35, 5.6, steelDark, 0, 5.05, 0, castShadow, true));
+  // Hazard stripe deck fascia facing range
+  group.add(makeBox(5.64, 0.22, 0.14, trimHazard, 0, 5.05, 2.82, false, true));
+
+  // Deck railings
+  const railH = 1.05;
+  group.add(makeBox(5.4, 0.08, 0.08, steelDark, 0, 5.2 + railH, 2.68, false, true));
+  group.add(makeBox(5.4, 0.08, 0.08, steelDark, 0, 5.2 + railH, -2.68, false, true));
+  group.add(makeBox(0.08, 0.08, 5.4, steelDark, 2.68, 5.2 + railH, 0, false, true));
+  group.add(makeBox(0.08, 0.08, 5.4, steelDark, -2.68, 5.2 + railH, 0, false, true));
+
+  // Observation cabin walls (lower solid + tinted armored window band)
+  group.add(makeBox(3.8, 1.15, 3.8, cabinPaint, 0, 5.8, 0, castShadow, true));
+  group.add(makeBox(3.65, 1.05, 3.65, glassMat, 0, 6.85, 0, false, true));
+  // Cabin corner mullions
+  for (const [mx, mz] of [
+    [-1.85, -1.85],
+    [1.85, -1.85],
+    [-1.85, 1.85],
+    [1.85, 1.85],
+  ]) {
+    group.add(makeBox(0.24, 1.45, 0.24, steelDark, mx, 6.95, mz, castShadow, true));
+  }
+
+  // Overhanging roof slab
+  group.add(makeBox(4.8, 0.28, 4.8, steelDark, 0, 7.65, 0, castShadow, true));
+  // Radar / comms box & mast
+  group.add(makeBox(1.1, 0.65, 1.1, cabinPaint, -0.8, 8.1, -0.6, castShadow, true));
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 3.4, 10), steelDark);
+  mast.position.set(0.95, 9.45, -0.95);
+  mast.castShadow = castShadow;
+  group.add(mast);
+
+  // Amber aviation warning beacon
+  const beaconMat = new THREE.MeshStandardMaterial({
+    color: 0xffa62b,
+    emissive: 0xff8c1a,
+    emissiveIntensity: 1.8,
+    roughness: 0.25,
+    metalness: 0.1,
+  });
+  const beaconMesh = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), beaconMat);
+  beaconMesh.position.set(0.95, 11.2, -0.95);
+  group.add(beaconMesh);
+
+  return { group, beaconMesh };
+}
+
+export interface TargetVisual {
+  pivot: THREE.Group;
+  plateMat: THREE.MeshStandardMaterial;
+  headMat: THREE.MeshStandardMaterial;
+}
+
+/**
+ * Builds a reactive steel silhouette target pivoted at its base hinge so it knocks flat on KO.
+ */
+export function buildReactiveTarget(
+  spec: TargetSpec,
+  textures: ProceduralTextureSet,
+  castShadow = true,
+): { root: THREE.Group; visual: TargetVisual } {
+  const root = new THREE.Group();
+  root.position.set(spec.x, spec.y, spec.z);
+  root.rotation.y = spec.yaw;
+
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x2c3136, roughness: 0.48, metalness: 0.78 });
+  // Grounded steel stand base
+  root.add(makeBox(0.92, 0.08, 0.64, baseMat, 0, 0.04, 0, false, true));
+
+  const pivot = new THREE.Group();
+  pivot.position.set(0, 0.08, 0);
+  root.add(pivot);
+
+  // Support post
+  pivot.add(makeBox(0.08, 1.0, 0.08, baseMat, 0, 0.5, -0.05, castShadow, true));
+
+  const plateMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: textures.targetFront,
+    roughness: 0.52,
+    metalness: 0.25,
+  });
+  const headMat = new THREE.MeshStandardMaterial({
+    color: 0xd98a2b,
+    roughness: 0.42,
+    metalness: 0.3,
+  });
+
+  // Torso armor silhouette plate
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(spec.width, 0.92, 0.07), plateMat);
+  torso.position.set(0, 0.92, 0);
+  torso.castShadow = castShadow;
+  torso.receiveShadow = true;
+  pivot.add(torso);
+
+  // Head plate (distinct silhouette + high-value headshot zone)
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.07), headMat);
+  head.position.set(0, 1.54, 0);
+  head.castShadow = castShadow;
+  head.receiveShadow = true;
+  pivot.add(head);
+
+  // Shoulder gusset frame
+  pivot.add(makeBox(spec.width + 0.04, 0.06, 0.09, baseMat, 0, 0.46, -0.02, false, true));
+
+  return { root, visual: { pivot, plateMat, headMat } };
+}
+
+/**
+ * Builds composite 8-12 part procedural first-person weapon viewmodels.
+ * Designed as drop-in visual slots for FASE 02 GLB replacements.
+ */
+export function buildWeaponViewmodel(weaponId: WeaponId): {
+  group: THREE.Group;
+  muzzleFlash: THREE.Mesh;
+  slideOrBolt: THREE.Object3D;
+} {
+  const group = new THREE.Group();
+
+  const gunmetal = new THREE.MeshStandardMaterial({
+    color: 0x262b30,
+    roughness: 0.28,
+    metalness: 0.88,
+  });
+  const polymer = new THREE.MeshStandardMaterial({
+    color: 0x1b1e21,
+    roughness: 0.78,
+    metalness: 0.08,
+  });
+  const tanAccent = new THREE.MeshStandardMaterial({
+    color: 0x6e624d,
+    roughness: 0.7,
+    metalness: 0.14,
+  });
+  const opticGlass = new THREE.MeshStandardMaterial({
+    color: 0x1c2b33,
+    roughness: 0.08,
+    metalness: 0.9,
+    transparent: true,
+    opacity: 0.55,
+  });
+  const reticleDot = new THREE.MeshBasicMaterial({ color: 0xff9b28 });
+  const flashMat = new THREE.MeshBasicMaterial({
+    color: 0xffcf6e,
+    transparent: true,
+    opacity: 0.92,
+    depthWrite: false,
+  });
+
+  const muzzleFlash = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), flashMat);
+  muzzleFlash.visible = false;
+
+  const gloveMat = new THREE.MeshStandardMaterial({
+    color: 0x262925,
+    roughness: 0.86,
+    metalness: 0.06,
+  });
+  const knuckleMat = new THREE.MeshStandardMaterial({
+    color: 0x1a1c1e,
+    roughness: 0.5,
+    metalness: 0.35,
+  });
+  const sleeveMat = new THREE.MeshStandardMaterial({
+    color: 0x4b4e3f,
+    roughness: 0.92,
+    metalness: 0.04,
+  });
+
+  if (weaponId === 'mk18-blackout') {
+    // Upper & lower receiver
+    group.add(makeBox(0.058, 0.072, 0.24, gunmetal, 0, 0, 0, false, false));
+    group.add(makeBox(0.054, 0.052, 0.21, tanAccent, 0, -0.044, 0.015, false, false));
+    // Full-length Picatinny rail
+    group.add(makeBox(0.038, 0.014, 0.44, gunmetal, 0, 0.042, -0.1, false, false));
+    // Perforated quad handguard
+    group.add(makeBox(0.054, 0.058, 0.24, tanAccent, 0, 0.002, -0.24, false, false));
+    // Free-float barrel & muzzle brake
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.24, 10), gunmetal);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.008, -0.44);
+    group.add(barrel);
+    const brake = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.06, 10), gunmetal);
+    brake.rotation.x = Math.PI / 2;
+    brake.position.set(0, 0.008, -0.56);
+    group.add(brake);
+    // Holographic optic open frame (left/right walls + top hood + base) so reticle is clearly framed
+    group.add(makeBox(0.05, 0.012, 0.078, polymer, 0, 0.053, -0.02, false, false));
+    group.add(makeBox(0.008, 0.038, 0.074, polymer, -0.021, 0.076, -0.02, false, false));
+    group.add(makeBox(0.008, 0.038, 0.074, polymer, 0.021, 0.076, -0.02, false, false));
+    group.add(makeBox(0.05, 0.008, 0.074, polymer, 0, 0.095, -0.02, false, false));
+    const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.034, 0.03), opticGlass);
+    lens.position.set(0, 0.076, -0.018);
+    group.add(lens);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0028, 6, 6), reticleDot);
+    dot.position.set(0, 0.076, -0.016);
+    group.add(dot);
+    // Angled foregrip
+    const grip = makeBox(0.032, 0.088, 0.04, polymer, 0, -0.064, -0.22, false, false);
+    grip.rotation.x = 0.24;
+    group.add(grip);
+    // Curved magazine
+    const mag = makeBox(0.032, 0.16, 0.058, polymer, 0, -0.125, -0.04, false, false);
+    mag.rotation.x = -0.14;
+    group.add(mag);
+    // Rear stock buffer tube
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.18, 8), gunmetal);
+    tube.rotation.x = Math.PI / 2;
+    tube.position.set(0, 0.01, 0.2);
+    group.add(tube);
+    // Charging handle / reciprocating bolt carrier
+    const bolt = makeBox(0.014, 0.02, 0.07, new THREE.MeshStandardMaterial({ color: 0x8f969e, roughness: 0.25, metalness: 0.92 }), 0.032, 0.012, -0.01, false, false);
+    group.add(bolt);
+
+    // Support left hand + forearm cuff gripping angled foregrip
+    const leftHand = makeBox(0.052, 0.044, 0.072, gloveMat, -0.022, -0.078, -0.22, false, false);
+    leftHand.rotation.set(0.18, 0.25, -0.35);
+    group.add(leftHand);
+    const leftKnuckle = makeBox(0.054, 0.014, 0.036, knuckleMat, -0.032, -0.062, -0.22, false, false);
+    leftKnuckle.rotation.set(0.18, 0.25, -0.35);
+    group.add(leftKnuckle);
+    const leftArm = makeBox(0.058, 0.054, 0.26, sleeveMat, -0.095, -0.145, -0.09, false, false);
+    leftArm.rotation.set(0.28, -0.46, 0.24);
+    group.add(leftArm);
+
+    // Firing right hand + wrist cuff
+    const rightHand = makeBox(0.048, 0.058, 0.062, gloveMat, 0.018, -0.088, 0.085, false, false);
+    rightHand.rotation.set(-0.22, 0, 0.08);
+    group.add(rightHand);
+    const rightArm = makeBox(0.058, 0.054, 0.22, sleeveMat, 0.065, -0.145, 0.19, false, false);
+    rightArm.rotation.set(0.24, 0.34, -0.12);
+    group.add(rightArm);
+
+    // Side tactical laser/light module (PEQ-style rail box)
+    group.add(makeBox(0.028, 0.026, 0.082, tanAccent, 0.034, 0.022, -0.28, false, false));
+
+    muzzleFlash.position.set(0, 0.008, -0.62);
+    muzzleFlash.scale.set(1.25, 1.25, 2.2);
+    group.add(muzzleFlash);
+
+    return { group, muzzleFlash, slideOrBolt: bolt };
+  }
+
+  if (weaponId === 'mp5-tactical') {
+    // Compact MP5-SD suppressed submachine gun
+    group.add(makeBox(0.048, 0.064, 0.25, gunmetal, 0, 0.004, -0.02, false, false));
+    // Rounded polymer lower trigger housing
+    group.add(makeBox(0.044, 0.042, 0.17, polymer, 0, -0.042, 0.03, false, false));
+    // Top Picatinny rail + compact red dot
+    group.add(makeBox(0.032, 0.012, 0.2, gunmetal, 0, 0.04, -0.03, false, false));
+    group.add(makeBox(0.036, 0.026, 0.052, polymer, 0, 0.062, -0.02, false, false));
+    const smgDot = new THREE.Mesh(new THREE.SphereGeometry(0.0028, 6, 6), reticleDot);
+    smgDot.position.set(0, 0.062, -0.018);
+    group.add(smgDot);
+    // Integrated cylindrical suppressor shroud
+    const sdShroud = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.22, 12), polymer);
+    sdShroud.rotation.x = Math.PI / 2;
+    sdShroud.position.set(0, 0.006, -0.24);
+    group.add(sdShroud);
+    const sdTip = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.1, 10), gunmetal);
+    sdTip.rotation.x = Math.PI / 2;
+    sdTip.position.set(0, 0.006, -0.39);
+    group.add(sdTip);
+    // Vertical stubby foregrip
+    group.add(makeBox(0.028, 0.088, 0.034, polymer, 0, -0.062, -0.18, false, false));
+    // Curved 9mm stick magazine
+    const smgMag = makeBox(0.024, 0.165, 0.042, gunmetal, 0, -0.12, -0.06, false, false);
+    smgMag.rotation.x = -0.16;
+    group.add(smgMag);
+    // Retractable dual-rail stock
+    group.add(makeBox(0.01, 0.014, 0.2, gunmetal, -0.024, 0.004, 0.17, false, false));
+    group.add(makeBox(0.01, 0.014, 0.2, gunmetal, 0.024, 0.004, 0.17, false, false));
+    // Reciprocating cocking handle (left side)
+    const cockingHandle = makeBox(0.016, 0.016, 0.05, new THREE.MeshStandardMaterial({ color: 0x8f969e, roughness: 0.25, metalness: 0.9 }), -0.032, 0.026, -0.13, false, false);
+    group.add(cockingHandle);
+
+    // Gloved hands & sleeves
+    const lHand = makeBox(0.05, 0.046, 0.066, gloveMat, -0.02, -0.072, -0.18, false, false);
+    lHand.rotation.set(0.18, 0.25, -0.32);
+    group.add(lHand);
+    const lArm = makeBox(0.054, 0.052, 0.24, sleeveMat, -0.085, -0.14, -0.06, false, false);
+    lArm.rotation.set(0.28, -0.42, 0.2);
+    group.add(lArm);
+    const rHand = makeBox(0.046, 0.056, 0.058, gloveMat, 0.016, -0.084, 0.08, false, false);
+    group.add(rHand);
+    const rArm = makeBox(0.054, 0.052, 0.2, sleeveMat, 0.06, -0.14, 0.18, false, false);
+    rArm.rotation.set(0.24, 0.3, -0.1);
+    group.add(rArm);
+
+    muzzleFlash.position.set(0, 0.006, -0.46);
+    muzzleFlash.scale.set(0.9, 0.9, 1.5);
+    group.add(muzzleFlash);
+
+    return { group, muzzleFlash, slideOrBolt: cockingHandle };
+  }
+
+  if (weaponId === 'm870-breacher') {
+    // Tactical 12-gauge pump-action shotgun
+    group.add(makeBox(0.054, 0.074, 0.28, gunmetal, 0, 0, -0.02, false, false));
+    // Heavy steel barrel + under-barrel tubular magazine
+    const sgBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.018, 0.56, 12), gunmetal);
+    sgBarrel.rotation.x = Math.PI / 2;
+    sgBarrel.position.set(0, 0.022, -0.4);
+    group.add(sgBarrel);
+    const sgTube = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.48, 12), gunmetal);
+    sgTube.rotation.x = Math.PI / 2;
+    sgTube.position.set(0, -0.016, -0.36);
+    group.add(sgTube);
+    // Low-profile reflex optic on receiver
+    group.add(makeBox(0.036, 0.012, 0.062, polymer, 0, 0.044, -0.03, false, false));
+    group.add(makeBox(0.006, 0.028, 0.056, polymer, -0.015, 0.062, -0.03, false, false));
+    group.add(makeBox(0.006, 0.028, 0.056, polymer, 0.015, 0.062, -0.03, false, false));
+    const sgDot = new THREE.Mesh(new THREE.SphereGeometry(0.0028, 6, 6), reticleDot);
+    sgDot.position.set(0, 0.06, -0.028);
+    group.add(sgDot);
+    // Side saddle red shotgun shells
+    const shellMat = new THREE.MeshStandardMaterial({ color: 0xa83226, roughness: 0.5, metalness: 0.2 });
+    for (let i = 0; i < 4; i++) {
+      group.add(makeBox(0.012, 0.046, 0.016, shellMat, -0.033, 0.002, -0.06 + i * 0.028, false, false));
+    }
+    // Reciprocating ribbed pump forend
+    const pump = new THREE.Group();
+    pump.add(makeBox(0.056, 0.056, 0.17, polymer, 0, -0.022, -0.32, false, false));
+    for (let r = 0; r < 5; r++) {
+      pump.add(makeBox(0.06, 0.008, 0.012, gunmetal, 0, -0.046, -0.26 - r * 0.03, false, false));
+    }
+    // Left support hand rides with the pump forend
+    const sgLHand = makeBox(0.058, 0.048, 0.086, gloveMat, -0.02, -0.056, -0.32, false, false);
+    sgLHand.rotation.set(0.14, 0.18, -0.28);
+    pump.add(sgLHand);
+    group.add(pump);
+
+    // Pistol grip & collapsible tactical stock
+    const sgGrip = makeBox(0.038, 0.115, 0.05, polymer, 0, -0.075, 0.14, false, false);
+    sgGrip.rotation.x = 0.34;
+    group.add(sgGrip);
+    group.add(makeBox(0.042, 0.085, 0.2, polymer, 0, -0.015, 0.24, false, false));
+
+    const sgLArm = makeBox(0.058, 0.054, 0.28, sleeveMat, -0.09, -0.135, -0.16, false, false);
+    sgLArm.rotation.set(0.24, -0.38, 0.2);
+    group.add(sgLArm);
+    const sgRHand = makeBox(0.048, 0.058, 0.064, gloveMat, 0.016, -0.08, 0.13, false, false);
+    group.add(sgRHand);
+    const sgRArm = makeBox(0.058, 0.054, 0.22, sleeveMat, 0.065, -0.135, 0.22, false, false);
+    sgRArm.rotation.set(0.24, 0.3, -0.1);
+    group.add(sgRArm);
+
+    muzzleFlash.position.set(0, 0.022, -0.71);
+    muzzleFlash.scale.set(2.2, 2.2, 2.8);
+    group.add(muzzleFlash);
+
+    return { group, muzzleFlash, slideOrBolt: pump };
+  }
+
+  if (weaponId === 'l96-ghost') {
+    // Olive chassis L96A1 / AWP bolt-action sniper rifle
+    const oliveChassis = new THREE.MeshStandardMaterial({
+      color: 0x3f4c36,
+      roughness: 0.72,
+      metalness: 0.14,
+    });
+    // Receiver & olive chassis body
+    group.add(makeBox(0.056, 0.072, 0.48, oliveChassis, 0, -0.016, -0.04, false, false));
+    group.add(makeBox(0.046, 0.046, 0.26, gunmetal, 0, 0.026, -0.04, false, false));
+    // Thumbhole stock + cheek riser
+    group.add(makeBox(0.048, 0.095, 0.22, oliveChassis, 0, -0.03, 0.26, false, false));
+    group.add(makeBox(0.044, 0.028, 0.14, polymer, 0, 0.032, 0.24, false, false));
+    // Box magazine (.338)
+    group.add(makeBox(0.034, 0.105, 0.072, gunmetal, 0, -0.088, -0.06, false, false));
+    // Long fluted barrel & heavy muzzle brake
+    const snBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.62, 12), gunmetal);
+    snBarrel.rotation.x = Math.PI / 2;
+    snBarrel.position.set(0, 0.02, -0.52);
+    group.add(snBarrel);
+    group.add(makeBox(0.034, 0.03, 0.085, gunmetal, 0, 0.02, -0.84, false, false));
+    // Folded tactical bipod beneath forend
+    group.add(makeBox(0.014, 0.016, 0.2, polymer, -0.026, -0.052, -0.34, false, false));
+    group.add(makeBox(0.014, 0.016, 0.2, polymer, 0.026, -0.052, -0.34, false, false));
+    // High-power sniper scope tube, bell, rings & turrets
+    const scopeMat = new THREE.MeshStandardMaterial({ color: 0x1e2226, roughness: 0.34, metalness: 0.8 });
+    group.add(makeBox(0.036, 0.028, 0.026, gunmetal, 0, 0.056, -0.08, false, false));
+    group.add(makeBox(0.036, 0.028, 0.026, gunmetal, 0, 0.056, 0.02, false, false));
+    const scopeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.32, 12), scopeMat);
+    scopeTube.rotation.x = Math.PI / 2;
+    scopeTube.position.set(0, 0.082, -0.04);
+    group.add(scopeTube);
+    const scopeBell = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.02, 0.1, 14), scopeMat);
+    scopeBell.rotation.x = Math.PI / 2;
+    scopeBell.position.set(0, 0.082, -0.22);
+    group.add(scopeBell);
+    // Turrets
+    const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.028, 10), gunmetal);
+    turret.position.set(0, 0.106, -0.03);
+    group.add(turret);
+    // Bolt handle (reciprocates cleanly on shot)
+    const boltHandle = new THREE.Group();
+    boltHandle.add(makeBox(0.056, 0.012, 0.012, gunmetal, 0.042, 0.028, 0.05, false, false));
+    const boltKnob = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), polymer);
+    boltKnob.position.set(0.072, 0.018, 0.05);
+    boltHandle.add(boltKnob);
+    group.add(boltHandle);
+
+    // Gloved hands & sleeves
+    const snLHand = makeBox(0.052, 0.044, 0.074, gloveMat, -0.02, -0.058, -0.22, false, false);
+    snLHand.rotation.set(0.18, 0.22, -0.32);
+    group.add(snLHand);
+    const snLArm = makeBox(0.056, 0.052, 0.26, sleeveMat, -0.09, -0.138, -0.08, false, false);
+    snLArm.rotation.set(0.28, -0.44, 0.22);
+    group.add(snLArm);
+    const snRHand = makeBox(0.048, 0.058, 0.06, gloveMat, 0.016, -0.078, 0.12, false, false);
+    group.add(snRHand);
+    const snRArm = makeBox(0.056, 0.052, 0.22, sleeveMat, 0.062, -0.14, 0.22, false, false);
+    snRArm.rotation.set(0.24, 0.3, -0.1);
+    group.add(snRArm);
+
+    muzzleFlash.position.set(0, 0.02, -0.92);
+    muzzleFlash.scale.set(1.6, 1.6, 2.8);
+    group.add(muzzleFlash);
+
+    return { group, muzzleFlash, slideOrBolt: boltHandle };
+  }
+
+  // CORP-9 Tactical Sidearm (composite pistol)
+  // Polymer lower frame
+  group.add(makeBox(0.036, 0.032, 0.19, polymer, 0, 0, -0.05, false, false));
+  // Textured angled grip
+  const pistolGrip = makeBox(0.034, 0.125, 0.052, polymer, 0, -0.07, 0.02, false, false);
+  pistolGrip.rotation.x = 0.22;
+  group.add(pistolGrip);
+  // Magazine baseplate
+  group.add(makeBox(0.036, 0.016, 0.056, tanAccent, 0, -0.132, 0.035, false, false));
+  // Under-barrel tactical light block
+  group.add(makeBox(0.03, 0.026, 0.068, polymer, 0, -0.024, -0.105, false, false));
+  // Reciprocating metal slide
+  const slide = new THREE.Group();
+  slide.add(makeBox(0.038, 0.034, 0.2, gunmetal, 0, 0.032, -0.048, false, false));
+  // Front & rear tritium iron sights
+  slide.add(makeBox(0.007, 0.012, 0.012, reticleDot, 0, 0.052, -0.132, false, false));
+  slide.add(makeBox(0.012, 0.012, 0.014, gunmetal, -0.011, 0.052, 0.036, false, false));
+  slide.add(makeBox(0.012, 0.012, 0.014, gunmetal, 0.011, 0.052, 0.036, false, false));
+  group.add(slide);
+
+  // Extended barrel tip
+  const pBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 0.05, 10), gunmetal);
+  pBarrel.rotation.x = Math.PI / 2;
+  pBarrel.position.set(0, 0.034, -0.16);
+  group.add(pBarrel);
+
+  // Dual-hand tactical pistol grip wrap & wrist cuffs
+  const pRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.068, 0.026, false, false);
+  pRightHand.rotation.x = 0.2;
+  group.add(pRightHand);
+  const pRightArm = makeBox(0.054, 0.052, 0.22, sleeveMat, 0.055, -0.132, 0.14, false, false);
+  pRightArm.rotation.set(0.26, 0.28, -0.08);
+  group.add(pRightArm);
+  const pLeftHand = makeBox(0.044, 0.06, 0.058, gloveMat, -0.018, -0.072, 0.015, false, false);
+  pLeftHand.rotation.set(0.22, -0.24, 0.15);
+  group.add(pLeftHand);
+  const pLeftArm = makeBox(0.054, 0.052, 0.22, sleeveMat, -0.07, -0.135, 0.13, false, false);
+  pLeftArm.rotation.set(0.28, -0.36, 0.12);
+  group.add(pLeftArm);
+
+  muzzleFlash.position.set(0, 0.034, -0.22);
+  muzzleFlash.scale.set(0.95, 0.95, 1.8);
+  group.add(muzzleFlash);
+
+  return { group, muzzleFlash, slideOrBolt: slide };
+}
+
+// --- Shared lightweight material palette for tactical props, vehicles, squad, and K-9 ---
+let _propMats: Record<string, THREE.MeshStandardMaterial> = {};
+export function resetPropMaterialCache(): void {
+  _propMats = {};
+}
+function getPropMat(key: string, params: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
+  let m = _propMats[key];
+  if (!m) {
+    m = new THREE.MeshStandardMaterial(params);
+    _propMats[key] = m;
+  }
+  return m;
+}
+
+/**
+ * Stacked sandbag defensive wall inspired by the Environment & Prop Library sheet.
+ */
+export function buildSandbagWall(length = 3.2, castShadow = true): THREE.Group {
+  const group = new THREE.Group();
+  const bagLight = getPropMat('bagLight', { color: 0xa49270, roughness: 0.94, metalness: 0.02 });
+  const bagDark = getPropMat('bagDark', { color: 0x8d7b5b, roughness: 0.95, metalness: 0.02 });
+
+  const bagGeo = new THREE.BoxGeometry(0.68, 0.21, 0.36);
+  const rows = 4;
+  const cols = Math.max(3, Math.round(length / 0.68));
+  const lightMatrices: THREE.Matrix4[] = [];
+  const darkMatrices: THREE.Matrix4[] = [];
+  const dummy = new THREE.Object3D();
+
+  for (let r = 0; r < rows; r++) {
+    const rowOffset = (r % 2) * 0.18 - 0.09;
+    const zOffset = r < 2 ? 0.18 : 0.02;
+    for (let c = 0; c < cols; c++) {
+      const x = (c - (cols - 1) / 2) * 0.64 + rowOffset;
+      dummy.position.set(x, 0.105 + r * 0.2, -zOffset * ((r % 2) === 0 ? 0.45 : -0.45));
+      dummy.rotation.set(0, ((r * 7 + c * 3) % 5 - 2) * 0.04, 0);
+      dummy.updateMatrix();
+      if ((r + c) % 2 === 0) lightMatrices.push(dummy.matrix.clone());
+      else darkMatrices.push(dummy.matrix.clone());
+    }
+    if (r < 2) {
+      for (let c = 0; c < cols - 1; c++) {
+        const x = (c - (cols - 2) / 2) * 0.66;
+        dummy.position.set(x, 0.105 + r * 0.2, 0.24);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        darkMatrices.push(dummy.matrix.clone());
+      }
+    }
+  }
+
+  for (const [mats, mat] of [
+    [lightMatrices, bagLight],
+    [darkMatrices, bagDark],
+  ] as const) {
+    if (mats.length === 0) continue;
+    const inst = new THREE.InstancedMesh(bagGeo, mat, mats.length);
+    mats.forEach((m, i) => inst.setMatrixAt(i, m));
+    inst.instanceMatrix.needsUpdate = true;
+    inst.castShadow = castShadow;
+    inst.receiveShadow = true;
+    group.add(inst);
+  }
+  return group;
+}
+
+/**
+ * Cluster of 3 weathered military steel fuel drums (olive, rust, slate blue).
+ */
+export function buildFuelDrums(castShadow = true): THREE.Group {
+  const group = new THREE.Group();
+  const drumOlive = getPropMat('drumOlive', { color: 0x4b5742, roughness: 0.64, metalness: 0.42 });
+  const drumRust = getPropMat('drumRust', { color: 0x7b4c32, roughness: 0.72, metalness: 0.35 });
+  const drumBlue = getPropMat('drumBlue', { color: 0x384e63, roughness: 0.58, metalness: 0.48 });
+  const rimMat = getPropMat('drumRim', { color: 0x262a2e, roughness: 0.45, metalness: 0.78 });
+
+  const bodyGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.92, 12);
+  const ribGeo = new THREE.CylinderGeometry(0.315, 0.315, 0.045, 12);
+
+  const specs: Array<[number, number, THREE.MeshStandardMaterial]> = [
+    [-0.36, -0.22, drumOlive],
+    [0.34, -0.18, drumRust],
+    [-0.02, 0.36, drumBlue],
+  ];
+  const ribs = new THREE.InstancedMesh(ribGeo, rimMat, specs.length * 2);
+  const dummy = new THREE.Object3D();
+  let ri = 0;
+  for (const [x, z, mat] of specs) {
+    const body = new THREE.Mesh(bodyGeo, mat);
+    body.position.set(x, 0.46, z);
+    body.castShadow = castShadow;
+    body.receiveShadow = true;
+    group.add(body);
+    for (const ry of [0.22, 0.72]) {
+      dummy.position.set(x, ry, z);
+      dummy.updateMatrix();
+      ribs.setMatrixAt(ri++, dummy.matrix);
+    }
+  }
+  ribs.instanceMatrix.needsUpdate = true;
+  group.add(ribs);
+  return group;
+}
+
+/**
+ * Armored tactical Humvee vehicle matching the olive-drab concept sheet silhouette.
+ */
+export function buildTacticalHumvee(castShadow = true): THREE.Group {
+  const group = new THREE.Group();
+  const armorOlive = getPropMat('humveeOlive', { color: 0x5c634b, roughness: 0.74, metalness: 0.24 });
+  const armorDark = getPropMat('humveeDark', { color: 0x3b4032, roughness: 0.7, metalness: 0.32 });
+  const steelMat = getPropMat('humveeSteel', { color: 0x262b30, roughness: 0.42, metalness: 0.78 });
+  const tireMat = getPropMat('humveeTire', { color: 0x1a1c1e, roughness: 0.9, metalness: 0.08 });
+  const glassMat = getPropMat('humveeGlass', { color: 0x1e2c35, roughness: 0.14, metalness: 0.85 });
+  const headlightMat = getPropMat('humveeLight', {
+    color: 0xfff0c8,
+    emissive: 0xffd27a,
+    emissiveIntensity: 0.9,
+    roughness: 0.2,
+  });
+
+  // Lower armored chassis hull (facing -Z)
+  group.add(makeBox(2.26, 0.62, 4.72, armorOlive, 0, 0.78, 0, castShadow, true));
+  // Sloped armored hood & front grille guard
+  group.add(makeBox(2.12, 0.38, 1.48, armorOlive, 0, 1.18, -1.55, castShadow, true));
+  group.add(makeBox(1.5, 0.28, 0.12, steelMat, 0, 1.12, -2.32, false, true));
+  // Heavy front & rear bumpers
+  group.add(makeBox(2.34, 0.26, 0.26, steelMat, 0, 0.62, -2.4, castShadow, true));
+  group.add(makeBox(2.34, 0.26, 0.24, steelMat, 0, 0.62, 2.38, castShadow, true));
+  // Headlights
+  group.add(makeBox(0.24, 0.18, 0.06, headlightMat, -0.78, 1.16, -2.3, false, false));
+  group.add(makeBox(0.24, 0.18, 0.06, headlightMat, 0.78, 1.16, -2.3, false, false));
+  // Armored crew cabin + rear slant
+  group.add(makeBox(2.14, 0.78, 2.88, armorOlive, 0, 1.48, 0.56, castShadow, true));
+  // Armored windshield panes (split center mullion)
+  group.add(makeBox(0.84, 0.42, 0.08, glassMat, -0.48, 1.56, -0.89, false, false));
+  group.add(makeBox(0.84, 0.42, 0.08, glassMat, 0.48, 1.56, -0.89, false, false));
+  // Side armored windows
+  for (const sx of [-1.08, 1.08]) {
+    group.add(makeBox(0.06, 0.36, 0.78, glassMat, sx, 1.56, -0.1, false, false));
+    group.add(makeBox(0.06, 0.36, 0.72, glassMat, sx, 1.56, 0.92, false, false));
+  }
+  // Roof rack + turret ring + mounted HMG silhouette
+  group.add(makeBox(1.88, 0.12, 2.4, armorDark, 0, 1.92, 0.56, castShadow, true));
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 0.18, 12), steelMat);
+  ring.position.set(0, 2.02, 0.25);
+  ring.castShadow = castShadow;
+  group.add(ring);
+  const gunShield = makeBox(0.58, 0.42, 0.08, armorDark, 0, 2.24, -0.14, castShadow, true);
+  group.add(gunShield);
+  const mgBody = makeBox(0.14, 0.16, 0.65, steelMat, 0, 2.28, -0.18, castShadow, true);
+  group.add(mgBody);
+  const mgBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.76, 8), steelMat);
+  mgBarrel.rotation.x = Math.PI / 2;
+  mgBarrel.position.set(0, 2.28, -0.84);
+  group.add(mgBarrel);
+
+  // Rear mounted spare tire & whip antenna
+  const spare = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.28, 12), tireMat);
+  spare.rotation.x = Math.PI / 2;
+  spare.position.set(0, 1.24, 2.46);
+  group.add(spare);
+  const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.022, 1.75, 6), steelMat);
+  whip.position.set(0.92, 2.74, 1.75);
+  group.add(whip);
+
+  // Four rugged military wheels
+  const wheelGeo = new THREE.CylinderGeometry(0.48, 0.48, 0.38, 14);
+  const hubGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.41, 8);
+  for (const [wx, wz] of [
+    [-1.12, -1.62],
+    [1.12, -1.62],
+    [-1.12, 1.56],
+    [1.12, 1.56],
+  ]) {
+    const tire = new THREE.Mesh(wheelGeo, tireMat);
+    tire.rotation.z = Math.PI / 2;
+    tire.position.set(wx, 0.48, wz);
+    tire.castShadow = castShadow;
+    group.add(tire);
+    const hub = new THREE.Mesh(hubGeo, armorDark);
+    hub.rotation.z = Math.PI / 2;
+    hub.position.set(wx, 0.48, wz);
+    group.add(hub);
+  }
+  return group;
+}
+
+/**
+ * Yellow portable generator + tripod dual halogen floodlights.
+ */
+export function buildFloodlightGenerator(castShadow = true): THREE.Group {
+  const group = new THREE.Group();
+  const yellowMat = getPropMat('genYellow', { color: 0xd9a12b, roughness: 0.48, metalness: 0.25 });
+  const steelMat = getPropMat('genSteel', { color: 0x262a2e, roughness: 0.45, metalness: 0.78 });
+  const bulbMat = getPropMat('floodBulb', {
+    color: 0xfff5d6,
+    emissive: 0xffe09c,
+    emissiveIntensity: 1.8,
+    roughness: 0.15,
+  });
+
+  // Portable generator frame
+  group.add(makeBox(0.76, 0.56, 0.52, yellowMat, 0.38, 0.34, 0.08, castShadow, true));
+  group.add(makeBox(0.82, 0.08, 0.58, steelMat, 0.38, 0.04, 0.08, false, true));
+  group.add(makeBox(0.8, 0.06, 0.56, steelMat, 0.38, 0.65, 0.08, false, true));
+
+  // Tripod pole + legs
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, 2.35, 8), steelMat);
+  mast.position.set(-0.32, 1.18, -0.05);
+  mast.castShadow = castShadow;
+  group.add(mast);
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI * 2) / 3 + 0.3;
+    const leg = makeBox(0.04, 0.85, 0.04, steelMat, -0.32 + Math.cos(a) * 0.24, 0.36, -0.05 + Math.sin(a) * 0.24, false, true);
+    leg.rotation.set(Math.sin(a) * 0.52, 0, -Math.cos(a) * 0.52);
+    group.add(leg);
+  }
+  // Dual floodlight housings
+  group.add(makeBox(0.68, 0.06, 0.08, steelMat, -0.32, 2.36, -0.05, false, true));
+  for (const lx of [-0.52, -0.12]) {
+    group.add(makeBox(0.26, 0.2, 0.14, yellowMat, lx, 2.48, -0.05, castShadow, true));
+    group.add(makeBox(0.22, 0.15, 0.04, bulbMat, lx, 2.48, -0.12, false, false));
+  }
+  return group;
+}
+
+/**
+ * Security chain-link / barbed-wire fence segment.
+ */
+export function buildBarbedFence(length = 9.0, castShadow = true): THREE.Group {
+  const group = new THREE.Group();
+  const steelMat = getPropMat('fenceSteel', { color: 0x4b5258, roughness: 0.48, metalness: 0.72 });
+  const wireMat = getPropMat('fenceWire', {
+    color: 0x6f777e,
+    roughness: 0.6,
+    metalness: 0.65,
+    transparent: true,
+    opacity: 0.42,
+  });
+
+  const postCount = Math.max(2, Math.round(length / 3.0) + 1);
+  for (let i = 0; i < postCount; i++) {
+    const px = -length / 2 + (i * length) / (postCount - 1);
+    const post = makeBox(0.08, 2.35, 0.08, steelMat, px, 1.175, 0, castShadow, true);
+    group.add(post);
+    // Angled barbed-wire arm
+    const arm = makeBox(0.05, 0.48, 0.05, steelMat, px, 2.52, 0.16, false, false);
+    arm.rotation.x = 0.62;
+    group.add(arm);
+  }
+  // Horizontal rails & semi-transparent mesh panel
+  group.add(makeBox(length, 0.06, 0.06, steelMat, 0, 2.3, 0, false, false));
+  group.add(makeBox(length, 0.05, 0.05, steelMat, 0, 0.16, 0, false, false));
+  group.add(makeBox(length, 2.1, 0.025, wireMat, 0, 1.22, 0, false, false));
+  // Top razor wire coil bars
+  for (const [wy, wz] of [
+    [2.48, 0.14],
+    [2.64, 0.28],
+  ]) {
+    group.add(makeBox(length, 0.035, 0.035, steelMat, 0, wy, wz, false, false));
+  }
+  return group;
+}
+
+export type OperatorRole = 'leader' | 'sniper' | 'heavy' | 'medic' | 'pilot' | 'specialist';
+
+/**
+ * Stylized real-world metric (~1.8m) tactical squad operator figure inspired by the
+ * 5-Class Squad & Infantry/Specialist/Heavy reference sheets.
+ */
+export function buildOperatorFigure(role: OperatorRole, castShadow = true): THREE.Group {
+  const group = new THREE.Group();
+
+  const multicam = getPropMat('opMulticam', { color: 0x5c5b44, roughness: 0.88, metalness: 0.06 });
+  const flightSuit = getPropMat('opFlight', { color: 0x4b5346, roughness: 0.86, metalness: 0.08 });
+  const vestMat = getPropMat('opVest', { color: 0x464538, roughness: 0.82, metalness: 0.14 });
+  const bootMat = getPropMat('opBoot', { color: 0x3a3228, roughness: 0.88, metalness: 0.06 });
+  const skinMat = getPropMat('opSkin', { color: 0xbd9374, roughness: 0.72, metalness: 0.02 });
+  const gunMat = getPropMat('opGun', { color: 0x22262a, roughness: 0.34, metalness: 0.84 });
+  const ghillieMat = getPropMat('opGhillie', { color: 0x4c5238, roughness: 0.96, metalness: 0.02 });
+  const beretMat = getPropMat('opBeret', { color: 0x7b1e24, roughness: 0.84, metalness: 0.04 });
+  const helmetMat = getPropMat('opHelmet', { color: 0x4a4d3c, roughness: 0.62, metalness: 0.25 });
+  const visorMat = getPropMat('opVisor', { color: 0x1c252b, roughness: 0.15, metalness: 0.85 });
+  const medicPatch = getPropMat('opMedic', { color: 0xdcdad2, roughness: 0.6, metalness: 0.05 });
+  const nitrileGlove = getPropMat('opNitrile', { color: 0x4a7290, roughness: 0.62, metalness: 0.05 });
+
+  const bodyMat = role === 'pilot' ? flightSuit : multicam;
+  const heavyScale = role === 'heavy' ? 1.14 : 1.0;
+
+  // Boots & legs
+  for (const sx of [-0.14, 0.14]) {
+    group.add(makeBox(0.16, 0.14, 0.28, bootMat, sx, 0.07, 0.04, castShadow, true));
+    group.add(makeBox(0.18 * heavyScale, 0.76, 0.19 * heavyScale, bodyMat, sx, 0.52, 0, castShadow, true));
+    // Knee pad
+    group.add(makeBox(0.12, 0.12, 0.06, vestMat, sx, 0.5, 0.11 * heavyScale, false, false));
+  }
+
+  // Torso & plate carrier vest
+  group.add(makeBox(0.46 * heavyScale, 0.58, 0.28 * heavyScale, bodyMat, 0, 1.18, 0, castShadow, true));
+  group.add(makeBox(0.44 * heavyScale, 0.44, 0.34 * heavyScale, vestMat, 0, 1.2, 0.02, castShadow, true));
+
+  // Role-specific backpack / cape / cross patch
+  if (role === 'heavy' || role === 'medic') {
+    group.add(makeBox(0.38, 0.48, 0.22, vestMat, 0, 1.22, -0.24, castShadow, true));
+  }
+  if (role === 'medic') {
+    // Iconic white chest cross patch
+    group.add(makeBox(0.12, 0.04, 0.02, medicPatch, 0, 1.32, 0.2, false, false));
+    group.add(makeBox(0.04, 0.12, 0.02, medicPatch, 0, 1.32, 0.2, false, false));
+  }
+  if (role === 'sniper') {
+    // Ghillie mantle & shoulder cloak draping
+    group.add(makeBox(0.62, 0.74, 0.42, ghillieMat, 0, 1.26, -0.06, castShadow, true));
+    group.add(makeBox(0.34, 0.32, 0.34, ghillieMat, 0, 1.66, -0.02, castShadow, true));
+  }
+
+  // Arms angled holding weapon across chest
+  const handMat = role === 'medic' ? nitrileGlove : vestMat;
+  group.add(makeBox(0.14 * heavyScale, 0.48, 0.14 * heavyScale, bodyMat, -0.29 * heavyScale, 1.2, 0.08, castShadow, true));
+  group.add(makeBox(0.14 * heavyScale, 0.48, 0.14 * heavyScale, bodyMat, 0.29 * heavyScale, 1.2, 0.08, castShadow, true));
+  group.add(makeBox(0.11, 0.11, 0.12, handMat, -0.14, 1.12, 0.25, false, false));
+  group.add(makeBox(0.11, 0.11, 0.12, handMat, 0.12, 1.1, 0.22, false, false));
+
+  // Head & headgear
+  group.add(makeBox(0.22, 0.24, 0.22, skinMat, 0, 1.62, 0, castShadow, true));
+  if (role === 'leader') {
+    // Iconic red beret + beard
+    group.add(makeBox(0.24, 0.1, 0.14, gunMat, 0, 1.54, 0.06, false, false));
+    group.add(makeBox(0.27, 0.09, 0.26, beretMat, 0.02, 1.76, 0.01, castShadow, true));
+  } else if (role === 'pilot') {
+    // Flight helmet + tinted visor
+    group.add(makeBox(0.28, 0.26, 0.28, helmetMat, 0, 1.68, 0, castShadow, true));
+    group.add(makeBox(0.24, 0.11, 0.08, visorMat, 0, 1.65, 0.13, false, false));
+  } else if (role === 'medic') {
+    // Tactical patrol cap
+    group.add(makeBox(0.25, 0.11, 0.28, multicam, 0, 1.75, 0.04, castShadow, true));
+  } else if (role === 'heavy') {
+    // Full ballistic visor helmet + goggles
+    group.add(makeBox(0.3, 0.28, 0.3, helmetMat, 0, 1.67, 0, castShadow, true));
+    group.add(makeBox(0.24, 0.1, 0.06, visorMat, 0, 1.66, 0.15, false, false));
+  } else if (role === 'specialist') {
+    // Spec ops helmet + sunglasses + headset
+    group.add(makeBox(0.27, 0.18, 0.27, helmetMat, 0, 1.72, 0, castShadow, true));
+    group.add(makeBox(0.2, 0.06, 0.05, visorMat, 0, 1.64, 0.12, false, false));
+  }
+
+  // Carried weapon silhouette across chest
+  const wLen = role === 'sniper' ? 1.05 : role === 'heavy' ? 0.92 : 0.72;
+  const wMesh = makeBox(0.06, 0.11, wLen, gunMat, 0.02, 1.12, 0.24, castShadow, true);
+  wMesh.rotation.set(0.18, 1.18, 0);
+  group.add(wMesh);
+  if (role === 'heavy') {
+    // Green LMG ammo box hanging below receiver
+    group.add(makeBox(0.12, 0.14, 0.16, flightSuit, 0.06, 1.02, 0.28, false, false));
+  }
+
+  return group;
+}
+
+/**
+ * Tactical K-9 Belgian Malinois silhouette with MOLLE harness vest.
+ */
+export function buildK9Dog(castShadow = true): THREE.Group {
+  const group = new THREE.Group();
+  const coatTan = getPropMat('k9Tan', { color: 0x8b643c, roughness: 0.88, metalness: 0.04 });
+  const maskDark = getPropMat('k9Mask', { color: 0x261f18, roughness: 0.86, metalness: 0.04 });
+  const harnessMat = getPropMat('k9Harness', { color: 0x454336, roughness: 0.8, metalness: 0.15 });
+
+  // Torso & tactical vest
+  group.add(makeBox(0.28, 0.28, 0.72, coatTan, 0, 0.56, 0, castShadow, true));
+  group.add(makeBox(0.32, 0.24, 0.44, harnessMat, 0, 0.6, 0.06, castShadow, true));
+  // Collar
+  group.add(makeBox(0.22, 0.12, 0.12, harnessMat, 0, 0.68, 0.36, false, false));
+  // Head, black muzzle, upright pointed ears
+  group.add(makeBox(0.2, 0.19, 0.24, coatTan, 0, 0.74, 0.46, castShadow, true));
+  group.add(makeBox(0.11, 0.1, 0.18, maskDark, 0, 0.71, 0.62, false, false));
+  group.add(makeBox(0.05, 0.14, 0.06, maskDark, -0.07, 0.88, 0.44, false, false));
+  group.add(makeBox(0.05, 0.14, 0.06, maskDark, 0.07, 0.88, 0.44, false, false));
+  // Four slender legs
+  for (const [lx, lz] of [
+    [-0.1, 0.28],
+    [0.1, 0.28],
+    [-0.1, -0.26],
+    [0.1, -0.26],
+  ]) {
+    group.add(makeBox(0.075, 0.44, 0.085, coatTan, lx, 0.22, lz, castShadow, true));
+  }
+  // Angled tail
+  const tail = makeBox(0.06, 0.06, 0.34, maskDark, 0, 0.52, -0.48, false, false);
+  tail.rotation.x = 0.55;
+  group.add(tail);
+
+  return group;
+}
+

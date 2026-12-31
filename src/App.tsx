@@ -1,0 +1,184 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { GameHud } from './components/GameHud';
+import { PauseModal } from './components/PauseModal';
+import { TitleScreen } from './components/TitleScreen';
+import { TouchControls } from './components/TouchControls';
+import { FpsEngine } from './game/FpsEngine';
+import { PROVING_GROUND_LEVEL } from './game/levelData';
+import type { GameSettings, HudSnapshot, WeaponId } from './game/types';
+
+function shouldEnableTouchByDefault(): boolean {
+  if (typeof window === 'undefined') return false;
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  return coarse || window.innerWidth < 900;
+}
+
+export default function App() {
+  const mountRef = useRef<HTMLDivElement | null>(null);
+  const engineRef = useRef<FpsEngine | null>(null);
+  const [hud, setHud] = useState<HudSnapshot | null>(null);
+  const [contextLost, setContextLost] = useState(false);
+  const [touchEnabled, setTouchEnabled] = useState<boolean>(shouldEnableTouchByDefault);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const mountEl = mountRef.current;
+    if (!mountEl) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const autostart = params.get('autostart') === '1';
+
+    const engine = new FpsEngine(
+      mountEl,
+      {
+        onHudUpdate: (snapshot) => setHud(snapshot),
+        onContextLost: () => setContextLost(true),
+      },
+      autostart,
+    );
+    engineRef.current = engine;
+
+    const onResize = () => {
+      if (window.innerWidth < 900) {
+        setTouchEnabled(true);
+      }
+    };
+    window.addEventListener('resize', onResize);
+
+    return () => {
+      window.removeEventListener('resize', onResize);
+      engine.dispose();
+      engineRef.current = null;
+    };
+  }, []);
+
+  const handleStart = useCallback(() => engineRef.current?.startGame(), []);
+  const handlePause = useCallback(() => engineRef.current?.pauseGame(), []);
+  const handleResume = useCallback(() => engineRef.current?.resumeGame(), []);
+  const handleRestart = useCallback(() => engineRef.current?.restartGame(), []);
+  const handleReturnTitle = useCallback(() => engineRef.current?.returnToTitle(), []);
+  const handleToggleMute = useCallback(() => engineRef.current?.toggleMute(), []);
+  const handleUpdateSettings = useCallback((partial: Partial<GameSettings>) => {
+    engineRef.current?.updateSettings(partial);
+  }, []);
+  const handleResetSettings = useCallback(() => {
+    engineRef.current?.resetSettings();
+  }, []);
+  const handleToggleFullscreen = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    if (!document.fullscreenElement) {
+      void document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      void document.exitFullscreen?.().catch(() => {});
+    }
+  }, []);
+  const handleSelectWeapon = useCallback((id: WeaponId) => engineRef.current?.selectWeapon(id), []);
+  const handleToggleTouch = useCallback(() => setTouchEnabled((prev) => !prev), []);
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  // Keyboard shortcut [T] to toggle touch overlay on desktop for testing
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'KeyT' && !e.repeat) {
+        setTouchEnabled((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  return (
+    <main className="relative w-full h-full overflow-hidden bg-[#0e1114]">
+      {/* Dedicated isolated WebGL canvas container */}
+      <div
+        ref={mountRef}
+        data-testid="fps-viewport"
+        className="w-full h-full"
+        aria-label="Viewport 3D em primeira pessoa"
+      />
+
+      {contextLost && (
+        <div
+          className="fixed inset-0 z-40 flex items-center justify-center p-6 text-center"
+          style={{ backgroundColor: 'rgba(14,17,20,0.94)' }}
+        >
+          <div>
+            <h2 className="font-display text-3xl font-bold text-[#f0f2f4]">
+              Contexto WebGL perdido
+            </h2>
+            <p className="text-sm text-[#aeb7bf] mt-2 mb-5">
+              O navegador suspendeu o renderizador 3D. Recarregue a página para continuar.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-6 py-2.5 text-sm font-semibold uppercase tracking-wider text-[#111417] bg-[#e09c38]"
+            >
+              Recarregar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {hud?.phase === 'title' && <TitleScreen onStart={handleStart} />}
+
+      {hud?.phase === 'playing' && (
+        <>
+          <GameHud
+            hud={hud}
+            minimap={PROVING_GROUND_LEVEL.minimap}
+            touchEnabled={touchEnabled}
+            isFullscreen={isFullscreen}
+            onToggleMute={handleToggleMute}
+            onPause={handlePause}
+            onRestart={handleRestart}
+            onToggleTouch={handleToggleTouch}
+            onToggleFullscreen={handleToggleFullscreen}
+            onSelectWeapon={handleSelectWeapon}
+          />
+          {touchEnabled && (
+            <TouchControls
+              hud={hud}
+              onMove={(x, z) => engineRef.current?.setTouchMove(x, z)}
+              onSprint={(active) => engineRef.current?.setTouchSprint(active)}
+              onLookDelta={(dx, dy) => engineRef.current?.addTouchLook(dx, dy)}
+              onFire={(active) => engineRef.current?.setTouchFire(active)}
+              onAds={(active) => engineRef.current?.setTouchAds(active)}
+              onCrouch={(active) => engineRef.current?.setTouchCrouch(active)}
+              onJump={() => engineRef.current?.triggerTouchJump()}
+              onProne={() => engineRef.current?.triggerTouchProne()}
+              onReload={() => engineRef.current?.triggerReload()}
+              onSwitchWeapon={() => engineRef.current?.cycleWeapon()}
+            />
+          )}
+        </>
+      )}
+
+      {hud?.phase === 'paused' && (
+        <PauseModal
+          hud={hud}
+          touchEnabled={touchEnabled}
+          isFullscreen={isFullscreen}
+          onResume={handleResume}
+          onRestart={handleRestart}
+          onReturnTitle={handleReturnTitle}
+          onToggleMute={handleToggleMute}
+          onToggleTouch={handleToggleTouch}
+          onToggleFullscreen={handleToggleFullscreen}
+          onUpdateSettings={handleUpdateSettings}
+          onResetSettings={handleResetSettings}
+        />
+      )}
+    </main>
+  );
+}

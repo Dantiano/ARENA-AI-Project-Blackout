@@ -1,0 +1,310 @@
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { Crosshair, RefreshCw, ArrowUp, ArrowDown, Repeat2 } from 'lucide-react';
+import type { HudSnapshot } from '../game/types';
+
+interface TouchControlsProps {
+  hud: HudSnapshot;
+  onMove: (x: number, z: number) => void;
+  onSprint: (active: boolean) => void;
+  onLookDelta: (dx: number, dy: number) => void;
+  onFire: (active: boolean) => void;
+  onAds: (active: boolean) => void;
+  onCrouch: (active: boolean) => void;
+  onJump: () => void;
+  onProne: () => void;
+  onReload: () => void;
+  onSwitchWeapon: () => void;
+}
+
+const STICK_RADIUS = 46;
+const AUTO_SPRINT_THRESHOLD = 0.82;
+
+export function TouchControls({
+  hud,
+  onMove,
+  onSprint,
+  onLookDelta,
+  onFire,
+  onAds,
+  onCrouch,
+  onJump,
+  onProne,
+  onReload,
+  onSwitchWeapon,
+}: TouchControlsProps) {
+  const [knobOffset, setKnobOffset] = useState({ x: 0, y: 0 });
+  const [stickSprint, setStickSprint] = useState(false);
+  const [adsActive, setAdsActive] = useState(false);
+  const [crouchHeldVisual, setCrouchHeldVisual] = useState(false);
+  const movePointerId = useRef<number | null>(null);
+  const moveOrigin = useRef({ x: 0, y: 0 });
+  const lookPointerId = useRef<number | null>(null);
+  const lookLast = useRef({ x: 0, y: 0 });
+  const crouchPointerId = useRef<number | null>(null);
+
+  const handleMoveDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (movePointerId.current !== null) return;
+    movePointerId.current = e.pointerId;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const rect = e.currentTarget.getBoundingClientRect();
+    moveOrigin.current = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    updateStick(e.clientX, e.clientY);
+  };
+
+  const handleMoveMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (movePointerId.current !== e.pointerId) return;
+    updateStick(e.clientX, e.clientY);
+  };
+
+  const handleMoveUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (movePointerId.current !== e.pointerId) return;
+    movePointerId.current = null;
+    setKnobOffset({ x: 0, y: 0 });
+    setStickSprint(false);
+    onMove(0, 0);
+    onSprint(false);
+  };
+
+  const updateStick = (clientX: number, clientY: number) => {
+    let dx = clientX - moveOrigin.current.x;
+    let dy = clientY - moveOrigin.current.y;
+    const rawDist = Math.hypot(dx, dy);
+    const clampedDist = Math.min(rawDist, STICK_RADIUS);
+    if (rawDist > STICK_RADIUS) {
+      dx = (dx / rawDist) * STICK_RADIUS;
+      dy = (dy / rawDist) * STICK_RADIUS;
+    }
+    setKnobOffset({ x: dx, y: dy });
+    const norm = clampedDist / STICK_RADIUS;
+    const isAutoOmniSprint = hud.settings.touchAutoSprint && norm >= AUTO_SPRINT_THRESHOLD;
+    setStickSprint(isAutoOmniSprint);
+    onSprint(isAutoOmniSprint);
+    // Up on screen (negative dy) = forward (+Z)
+    onMove(dx / STICK_RADIUS, -dy / STICK_RADIUS);
+  };
+
+  const handleLookDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (lookPointerId.current !== null) return;
+    lookPointerId.current = e.pointerId;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    lookLast.current = { x: e.clientX, y: e.clientY };
+  };
+
+  const handleLookMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (lookPointerId.current !== e.pointerId) return;
+    const dx = e.clientX - lookLast.current.x;
+    const dy = e.clientY - lookLast.current.y;
+    lookLast.current = { x: e.clientX, y: e.clientY };
+    onLookDelta(dx, dy);
+  };
+
+  const handleLookUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (lookPointerId.current !== e.pointerId) return;
+    lookPointerId.current = null;
+  };
+
+  const handleCrouchDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (crouchPointerId.current !== null) return;
+    crouchPointerId.current = e.pointerId;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setCrouchHeldVisual(true);
+    onCrouch(true);
+  };
+
+  const handleCrouchUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (crouchPointerId.current !== e.pointerId) return;
+    crouchPointerId.current = null;
+    setCrouchHeldVisual(false);
+    onCrouch(false);
+  };
+
+  const stanceBadge = hud.diving
+    ? 'Dive'
+    : hud.sliding
+      ? 'Slide'
+      : hud.stance === 'prone'
+        ? hud.supine
+          ? 'Supine'
+          : 'Prone'
+        : hud.sprinting
+          ? 'Omni'
+          : '';
+
+  return (
+    <div
+      className="fixed inset-0 z-10 pointer-events-none select-none"
+      style={{ opacity: hud.settings.touchOpacity }}
+    >
+      {/* Right-half multi-touch drag-to-look surface */}
+      <div
+        data-testid="touch-look-pad"
+        className="fixed top-16 right-0 bottom-0 left-1/2 pointer-events-auto touch-surface"
+        onPointerDown={handleLookDown}
+        onPointerMove={handleLookMove}
+        onPointerUp={handleLookUp}
+        onPointerCancel={handleLookUp}
+      />
+
+      {/* Compact top-left ammo & active stance readout clearing minimap on landscape & thumbstick below */}
+      <div
+        className="fixed safe-top-left mt-11 sm:mt-[128px] px-2.5 py-1 border border-[rgba(255,255,255,0.16)] flex items-baseline gap-1.5 font-mono-tabular"
+        style={{ backgroundColor: 'rgba(14,18,22,0.82)' }}
+      >
+        <span className="text-[10px] text-[#e09c38] font-semibold">
+          {hud.activeWeapon.shortName}
+        </span>
+        <span className="text-base font-bold text-[#f4f6f8] leading-none">
+          {hud.activeWeapon.ammoInMag}
+        </span>
+        <span className="text-[11px] text-[#9ea8b0]">/{hud.activeWeapon.reserveAmmo}</span>
+        {stanceBadge && (
+          <span className="ml-1 text-[9px] uppercase tracking-wider text-[#f5c273]">
+            {stanceBadge}
+          </span>
+        )}
+      </div>
+
+      {/* Left Virtual 360° Omni-Movement Thumbstick (push > 82% for auto Omni-Sprint) */}
+      <div
+        data-testid="touch-move-stick"
+        aria-label="Analógico virtual 360 graus"
+        className="fixed safe-bottom-left w-32 h-32 rounded-full border-2 flex items-center justify-center pointer-events-auto touch-surface transition-colors"
+        style={{
+          borderColor: stickSprint ? '#e09c38' : 'rgba(255,255,255,0.28)',
+          backgroundColor: stickSprint ? 'rgba(224,156,56,0.12)' : 'rgba(14,18,22,0.45)',
+        }}
+        onPointerDown={handleMoveDown}
+        onPointerMove={handleMoveMove}
+        onPointerUp={handleMoveUp}
+        onPointerCancel={handleMoveUp}
+      >
+        {/* Outer omni-sprint lock indicator tick */}
+        <div
+          className="absolute -top-4 font-mono-tabular text-[9px] uppercase tracking-widest hud-text-shadow"
+          style={{ color: stickSprint ? '#f5c273' : 'rgba(230,233,236,0.55)' }}
+        >
+          {stickSprint ? 'Omni-Sprint' : 'Mover'}
+        </div>
+        <div
+          className="w-12 h-12 rounded-full border border-[#e09c38]"
+          style={{
+            backgroundColor: stickSprint ? 'rgba(224,156,56,0.72)' : 'rgba(224,156,56,0.42)',
+            transform: `translate(${knobOffset.x}px, ${knobOffset.y}px)`,
+          }}
+        />
+      </div>
+
+      {/* Right Action Cluster (safe-area aware, >= 44px touch targets) */}
+      <div className="fixed safe-bottom-right flex flex-col items-end gap-2.5 pointer-events-auto">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Deitar ou mergulhar"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              onProne();
+            }}
+            className="h-11 px-3 rounded-full border flex items-center justify-center text-[10px] font-mono-tabular uppercase tracking-wider active:bg-[rgba(224,156,56,0.65)] touch-surface"
+            style={{
+              borderColor: hud.stance === 'prone' || hud.diving ? '#e09c38' : 'rgba(255,255,255,0.28)',
+              backgroundColor:
+                hud.stance === 'prone' || hud.diving ? 'rgba(224,156,56,0.85)' : 'rgba(14,18,22,0.72)',
+              color: hud.stance === 'prone' || hud.diving ? '#111417' : '#e6e9ec',
+            }}
+          >
+            {hud.diving ? 'Dive' : hud.stance === 'prone' && hud.supine ? 'Supine' : 'Deitar'}
+          </button>
+          <button
+            type="button"
+            aria-label="Trocar arma"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              onSwitchWeapon();
+            }}
+            className="w-11 h-11 rounded-full border border-[rgba(255,255,255,0.28)] flex items-center justify-center text-[#e6e9ec] active:bg-[rgba(224,156,56,0.65)] touch-surface"
+            style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
+          >
+            <Repeat2 className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Recarregar arma"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              onReload();
+            }}
+            className="w-11 h-11 rounded-full border border-[rgba(255,255,255,0.28)] flex items-center justify-center text-[#e6e9ec] active:bg-[rgba(224,156,56,0.65)] touch-surface"
+            style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Mirar"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              const next = !adsActive;
+              setAdsActive(next);
+              onAds(next);
+            }}
+            className="w-11 h-11 rounded-full border flex items-center justify-center touch-surface"
+            style={{
+              borderColor: adsActive ? '#e09c38' : 'rgba(255,255,255,0.28)',
+              backgroundColor: adsActive ? 'rgba(224,156,56,0.85)' : 'rgba(14,18,22,0.72)',
+              color: adsActive ? '#111417' : '#e6e9ec',
+            }}
+          >
+            <Crosshair className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            aria-label="Agachar, deslizar ou segurar para mergulhar"
+            onPointerDown={handleCrouchDown}
+            onPointerUp={handleCrouchUp}
+            onPointerCancel={handleCrouchUp}
+            className="w-12 h-12 rounded-full border flex items-center justify-center touch-surface"
+            style={{
+              borderColor: crouchHeldVisual || hud.sliding ? '#e09c38' : 'rgba(255,255,255,0.28)',
+              backgroundColor:
+                crouchHeldVisual || hud.sliding ? 'rgba(224,156,56,0.85)' : 'rgba(14,18,22,0.72)',
+              color: crouchHeldVisual || hud.sliding ? '#111417' : '#e6e9ec',
+            }}
+          >
+            <ArrowDown className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Pular ou escalar"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              onJump();
+            }}
+            className="w-12 h-12 rounded-full border border-[rgba(255,255,255,0.28)] flex items-center justify-center text-[#e6e9ec] active:bg-[rgba(224,156,56,0.65)] touch-surface"
+            style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
+          >
+            <ArrowUp className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Atirar"
+            className="w-16 h-16 rounded-full border-2 border-[#e09c38] flex items-center justify-center text-xs font-semibold uppercase tracking-wider text-[#111417] active:scale-95 touch-surface"
+            style={{ backgroundColor: 'rgba(224,156,56,0.9)' }}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.currentTarget.setPointerCapture(e.pointerId);
+              onFire(true);
+            }}
+            onPointerUp={() => onFire(false)}
+            onPointerCancel={() => onFire(false)}
+          >
+            Atirar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
