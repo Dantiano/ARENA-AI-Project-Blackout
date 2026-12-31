@@ -473,6 +473,7 @@ export interface StepPlayerResult {
   footstepTriggered: boolean;
   collided: boolean;
   slideStarted: boolean;
+  slideCanceled: boolean;
   diveStarted: boolean;
   diveLanded: boolean;
   proneEntered: boolean;
@@ -505,6 +506,7 @@ export function stepPlayer(
     footstepTriggered: false,
     collided: false,
     slideStarted: false,
+    slideCanceled: false,
     diveStarted: false,
     diveLanded: false,
     proneEntered: false,
@@ -705,10 +707,32 @@ export function stepPlayer(
     player.velocity.x = player.slideDirX * boostSpeed;
     player.velocity.z = player.slideDirZ * boostSpeed;
     result.slideStarted = true;
+    input.crouchJustPressed = false;
   }
 
   // Update slide timer
   if (player.sliding) {
+    // Slide cancel: pressing crouch again mid-slide cancels the slide while preserving momentum
+    if (input.crouchJustPressed) {
+      player.sliding = false;
+      player.slideCooldownTimer = PLAYER_METRICS.slideCooldown;
+      input.crouch = false;
+      input.crouchJustPressed = false;
+      if (
+        hasOverheadClearance(
+          player.position.x,
+          player.position.y,
+          player.position.z,
+          PLAYER_METRICS.radius,
+          PLAYER_METRICS.heightStand,
+          colliders,
+        )
+      ) {
+        player.stance = 'stand';
+      }
+      result.slideCanceled = true;
+    }
+
     player.slideTimer += dt;
     const slideT = player.slideTimer / Math.max(0.1, player.slideDuration);
     const speedCurve =

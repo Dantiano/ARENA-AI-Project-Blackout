@@ -70,6 +70,7 @@ import type {
 } from './types';
 import {
   applyHitToTarget,
+  cancelReload,
   createTargetRuntimes,
   createWeaponInventory,
   startReload,
@@ -247,6 +248,8 @@ export class FpsEngine {
   private smoothedFps = 60;
   private lastTotalDrawCalls = 0;
   private lastTotalTriangles = 0;
+  private dynamicResScale = 1.0;
+  private dynResCooldownSec = 0;
 
   constructor(mountEl: HTMLElement, callbacks: FpsEngineCallbacks, autostart = false) {
     this.mountEl = mountEl;
@@ -268,7 +271,7 @@ export class FpsEngine {
     this.renderer.autoClear = false;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = this.getTargetExposure();
     this.renderer.setPixelRatio(this.getTargetPixelRatio());
     this.renderer.shadowMap.enabled = this.shouldCastShadows();
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -499,6 +502,8 @@ export class FpsEngine {
   updateSettings(partial: Partial<GameSettings>): GameSettings {
     const merged = normalizeSettings({ ...this.settings, ...partial });
     const prevQuality = this.settings.graphicsQuality;
+    const prevBrightness = this.settings.brightness;
+    const prevFogDensity = this.settings.fogDensity;
     this.settings = merged;
     this.baseFovDeg = merged.fov;
     this.autoMantleEnabled = merged.autoMantle;
@@ -509,6 +514,13 @@ export class FpsEngine {
     this.audio.setVolume(merged.masterVolume);
     if (merged.graphicsQuality !== prevQuality) {
       this.applyGraphicsQuality();
+    } else {
+      if (merged.brightness !== prevBrightness) {
+        this.renderer.toneMappingExposure = this.getTargetExposure();
+      }
+      if (merged.fogDensity !== prevFogDensity && this.scene.fog instanceof THREE.FogExp2) {
+        this.scene.fog.density = this.getTargetFogDensity();
+      }
     }
     this.saveSettings();
     this.emitHud(true);
@@ -522,9 +534,11 @@ export class FpsEngine {
   private getTargetPixelRatio(): number {
     if (this.isSoftwareGl) return 1;
     const dpr = window.devicePixelRatio || 1;
-    if (this.settings.graphicsQuality === 'low') return Math.min(dpr, 1.0);
-    if (this.settings.graphicsQuality === 'medium') return Math.min(dpr, 1.5);
-    return Math.min(dpr, 2.0);
+    let maxDpr = 2.0;
+    if (this.settings.graphicsQuality === 'low') maxDpr = 1.0;
+    else if (this.settings.graphicsQuality === 'medium') maxDpr = 1.5;
+    else if (this.settings.graphicsQuality === 'ultra') maxDpr = 2.5;
+    return Math.min(dpr * this.dynamicResScale, maxDpr);
   }
 
   private shouldCastShadows(): boolean {
@@ -532,23 +546,84 @@ export class FpsEngine {
     return this.settings.graphicsQuality !== 'low';
   }
 
+  private getTargetExposure(): number {
+    return 1.08 * this.settings.brightness;
+  }
+
   private getTargetFogDensity(): number {
-    if (this.settings.graphicsQuality === 'low') return 0.011;
-    if (this.settings.graphicsQuality === 'medium') return 0.0085;
-    return 0.0072;
+    const qualityBase =
+      this.settings.graphicsQuality === 'low' ? 0.011
+      : this.settings.graphicsQuality === 'medium' ? 0.0085
+      : this.settings.graphicsQuality === 'ultra' ? 0.006
+      : 0.0072;
+    // fogDensity slider 0..1 maps to 0.3x..2x the quality base; 0.5 = default
+    return qualityBase * (0.3 + this.settings.fogDensity * 1.4);
+  }
+
+  private getShadowMapSize(): number {
+    if (this.settings.graphicsQuality === 'low') return 512;
+    if (this.settings.graphicsQuality === 'medium') return 1024;
+    if (this.settings.graphicsQuality === 'ultra') return 2048;
+    return 1024;
+  }
+
+  private getTextureAnisotropy(): number {
+    if (this.isSoftwareGl) return 1;
+    const max = this.renderer.capabilities.getMaxAnisotropy();
+    if (this.settings.graphicsQuality === 'low') return Math.min(1, max);
+    if (this.settings.graphicsQuality === 'medium') return Math.min(4, max);
+    if (this.settings.graphicsQuality === 'ultra') return Math.min(16, max);
+    return Math.min(8, max);
   }
 
   private applyGraphicsQuality(): void {
     this.renderer.setPixelRatio(this.getTargetPixelRatio());
+    this.renderer.toneMappingExposure = this.getTargetExposure();
     const shadows = this.shouldCastShadows();
     this.renderer.shadowMap.enabled = shadows;
     if (this.sunLight) {
       this.sunLight.castShadow = shadows;
+      const mapSize = this.getShadowMapSize();
+      if (this.sunLight.shadow.mapSize.width !== mapSize) {
+        this.sunLight.shadow.mapSize.width = mapSize;
+        this.sunLight.shadow.mapSize.height = mapSize;
+        this.sunLight.shadow.map?.dispose();
+        this.sunLight.shadow.map = null;
+      }
     }
+    const aniso = this.getTextureAnisotropy();
+    this.textures.groundColor.anisotropy = aniso;
+    this.textures.groundColor.needsUpdate = true;
+    this.textures.desertColor.anisotropy = aniso;
+    this.textures.desertColor.needsUpdate = true;
+    this.textures.concreteColor.anisotropy = aniso;
+    this.textures.concreteColor.needsUpdate = true;
+    this.textures.hazardColor.anisotropy = aniso;
+    this.textures.hazardColor.needsUpdate = true;
     if (this.scene.fog instanceof THREE.FogExp2) {
       this.scene.fog.density = this.getTargetFogDensity();
     }
     this.handleResize();
+  }
+
+  private updateDynamicResolution(dt: number): void {
+    if (!this.settings.dynamicResolution || this.isSoftwareGl) return;
+    this.dynResCooldownSec = Math.max(0, this.dynResCooldownSec - dt);
+    if (this.dynResCooldownSec > 0) return;
+
+    const fps = this.smoothedFps;
+    let changed = false;
+    if (fps < 42 && this.dynamicResScale > 0.6) {
+      this.dynamicResScale = Math.max(0.6, this.dynamicResScale - 0.1);
+      changed = true;
+    } else if (fps > 56 && this.dynamicResScale < 1.0) {
+      this.dynamicResScale = Math.min(1.0, this.dynamicResScale + 0.05);
+      changed = true;
+    }
+    if (changed) {
+      this.renderer.setPixelRatio(this.getTargetPixelRatio());
+      this.dynResCooldownSec = 1.2;
+    }
   }
 
   private triggerHaptic(strong: number, weak: number, durationMs: number): void {
@@ -716,8 +791,8 @@ export class FpsEngine {
     const sun = new THREE.DirectionalLight(0xffecd1, 2.15);
     sun.position.set(42, 58, 28);
     sun.castShadow = this.shouldCastShadows();
-    sun.shadow.mapSize.width = 1024;
-    sun.shadow.mapSize.height = 1024;
+    sun.shadow.mapSize.width = this.getShadowMapSize();
+    sun.shadow.mapSize.height = this.getShadowMapSize();
     const d = 52;
     sun.shadow.camera.left = -d;
     sun.shadow.camera.right = d;
@@ -1349,6 +1424,8 @@ export class FpsEngine {
       mat.emissiveIntensity = 1.0 + pulse * 1.3;
     }
 
+    this.updateDynamicResolution(dt);
+
     // Poll native Gamepad API every frame (supports title start & pause/resume)
     this.pollGamepad();
     if (this.latestGamepad.muteJustPressed) {
@@ -1588,6 +1665,13 @@ export class FpsEngine {
       this.audio.playSlide(surface);
       impulseSlideStart(this.motion);
       this.triggerHaptic(0.25, 0.35, 110);
+      // Tactical reload cancel: starting a slide aborts any in-progress reload
+      if (cancelReload(this.inventory[this.activeWeaponId])) {
+        this.audio.cancelReloadSequence();
+      }
+    }
+    if (stepP.slideCanceled) {
+      this.triggerHaptic(0.18, 0.25, 70);
     }
     if (stepP.jumped) {
       this.audio.playJump();
@@ -1627,6 +1711,11 @@ export class FpsEngine {
       gp.fireHeld ||
       this.keysPressed.has('KeyF');
     const fireJust = this.fireJustPressed || gp.fireJustPressed;
+    // Reload cancel on fire: pressing trigger during a reload aborts it so you can shoot immediately
+    if (weapon.reloadTimer > 0 && fireJust) {
+      cancelReload(weapon);
+      this.audio.cancelReloadSequence();
+    }
     const fireRes = tryFireWeapon(weapon, triggerHeld, fireJust, aiming);
     this.fireJustPressed = false;
 

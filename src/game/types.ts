@@ -9,12 +9,15 @@ export type WeaponId =
 
 export type CrosshairColor = 'white' | 'amber' | 'green' | 'cyan';
 
-export type GraphicsQuality = 'low' | 'medium' | 'high';
+export type GraphicsQuality = 'low' | 'medium' | 'high' | 'ultra';
 
 export interface GameSettings {
   fov: number;
   vmFovOffset: number;
   graphicsQuality: GraphicsQuality;
+  brightness: number;
+  fogDensity: number;
+  dynamicResolution: boolean;
   showTelemetry: boolean;
   autoMantle: boolean;
   sprintAssist: boolean;

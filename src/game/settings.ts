@@ -6,6 +6,9 @@ export const DEFAULT_SETTINGS: Readonly<GameSettings> = {
   fov: 76,
   vmFovOffset: 0,
   graphicsQuality: 'high',
+  brightness: 1.0,
+  fogDensity: 0.5,
+  dynamicResolution: true,
   showTelemetry: true,
   autoMantle: true,
   sprintAssist: false,
@@ -29,7 +32,7 @@ export const DEFAULT_SETTINGS: Readonly<GameSettings> = {
 };
 
 const VALID_COLORS: ReadonlySet<CrosshairColor> = new Set(['white', 'amber', 'green', 'cyan']);
-const VALID_QUALITY: ReadonlySet<GraphicsQuality> = new Set(['low', 'medium', 'high']);
+const VALID_QUALITY: ReadonlySet<GraphicsQuality> = new Set(['low', 'medium', 'high', 'ultra']);
 
 export function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
@@ -51,6 +54,14 @@ export function normalizeSettings(raw: unknown): GameSettings {
     fov: Math.round(clampNumber(src.fov, 65, 105, DEFAULT_SETTINGS.fov)),
     vmFovOffset: Math.round(clampNumber(src.vmFovOffset, -8, 8, DEFAULT_SETTINGS.vmFovOffset)),
     graphicsQuality,
+    brightness:
+      Math.round(clampNumber(src.brightness, 0.5, 1.8, DEFAULT_SETTINGS.brightness) * 100) / 100,
+    fogDensity:
+      Math.round(clampNumber(src.fogDensity, 0, 1, DEFAULT_SETTINGS.fogDensity) * 100) / 100,
+    dynamicResolution:
+      typeof src.dynamicResolution === 'boolean'
+        ? src.dynamicResolution
+        : DEFAULT_SETTINGS.dynamicResolution,
     showTelemetry:
       typeof src.showTelemetry === 'boolean' ? src.showTelemetry : DEFAULT_SETTINGS.showTelemetry,
     autoMantle:

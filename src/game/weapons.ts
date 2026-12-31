@@ -196,6 +196,12 @@ export function startReload(state: WeaponInstanceState): boolean {
   return true;
 }
 
+export function cancelReload(state: WeaponInstanceState): boolean {
+  if (state.reloadTimer <= 0) return false;
+  state.reloadTimer = 0;
+  return true;
+}
+
 export type FireResult =
   | { fired: false; reason: 'empty' | 'reloading' | 'cooldown' | 'equipping' | 'semi_hold' }
   | {

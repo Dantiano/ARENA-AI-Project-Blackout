@@ -92,6 +92,7 @@ const QUALITY_OPTIONS: Array<{ id: GraphicsQuality; label: string; desc: string 
   { id: 'low', label: 'Baixa', desc: 'Sem sombras · foco em FPS' },
   { id: 'medium', label: 'Média', desc: 'Sombras equilibradas' },
   { id: 'high', label: 'Alta', desc: 'Nitidez máxima & sombras' },
+  { id: 'ultra', label: 'Ultra', desc: 'Sombras 2K · anisotropia 16x' },
 ];
 
 const COMFORT_PRESET_META: Array<{ id: ComfortPresetId; label: string; desc: string }> = [
@@ -499,10 +500,51 @@ export function PauseModal({
               </div>
 
               <div className="pt-1">
+                <div className="flex items-center justify-between gap-3 py-2">
+                  <p className="font-mono-tabular text-xs text-[#d6dde3]">Brilho</p>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="brightness-slider"
+                      type="range"
+                      min={0.5}
+                      max={1.8}
+                      step={0.05}
+                      value={s.brightness}
+                      onChange={(e) => onUpdateSettings({ brightness: Number(e.target.value) })}
+                      className="w-32 accent-[#e09c38] cursor-pointer"
+                    />
+                    <span className="font-mono-tabular text-[10px] text-[#e09c38] w-9 text-right">
+                      {Math.round(s.brightness * 100)}%
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-2 border-t border-[rgba(255,255,255,0.06)]">
+                  <p className="font-mono-tabular text-xs text-[#d6dde3]">Névoa atmosférica</p>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="fog-density-slider"
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={s.fogDensity}
+                      onChange={(e) => onUpdateSettings({ fogDensity: Number(e.target.value) })}
+                      className="w-32 accent-[#e09c38] cursor-pointer"
+                    />
+                    <span className="font-mono-tabular text-[10px] text-[#e09c38] w-9 text-right">
+                      {Math.round(s.fogDensity * 100)}%
+                    </span>
+                  </div>
+                </div>
                 <ToggleRow
                   label="Mostrar contador de FPS e Draw Calls"
                   enabled={s.showTelemetry}
                   onToggle={() => onUpdateSettings({ showTelemetry: !s.showTelemetry })}
+                />
+                <ToggleRow
+                  label="Resolução dinâmica (ajusta DPI se FPS cair)"
+                  enabled={s.dynamicResolution}
+                  onToggle={() => onUpdateSettings({ dynamicResolution: !s.dynamicResolution })}
                 />
                 <div className="flex items-center justify-between gap-3 py-2 border-t border-[rgba(255,255,255,0.06)]">
                   <p className="font-mono-tabular text-xs text-[#d6dde3]">Modo Tela Cheia</p>

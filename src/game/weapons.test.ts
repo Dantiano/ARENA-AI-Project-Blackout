@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   applyHitToTarget,
+  cancelReload,
   createTargetRuntimes,
   createWeaponInventory,
   startReload,
@@ -120,5 +121,23 @@ test('M870 shotgun fires 7 pellets per trigger pull and L96 sniper uses tight sc
   assert.equal(snRes.pellets, 1);
   assert.ok(WEAPON_SPECS['l96-ghost'].damage >= 100);
   assert.ok(WEAPON_SPECS['l96-ghost'].adsFov <= 30);
+});
+
+test('reload cancel: canceling mid-reload preserves current ammo without refill', () => {
+  const inv = createWeaponInventory();
+  const rifle = inv['mk18-blackout'];
+  rifle.ammoInMag = 5;
+  assert.equal(startReload(rifle), true);
+  assert.equal(rifle.reloadTimer > 0, true);
+
+  stepWeapon(rifle, 0.5);
+  assert.equal(rifle.reloadTimer > 0, true);
+
+  assert.equal(cancelReload(rifle), true);
+  assert.equal(rifle.reloadTimer, 0);
+  assert.equal(rifle.ammoInMag, 5);
+
+  // Can start a fresh reload after cancel
+  assert.equal(startReload(rifle), true);
 });
 

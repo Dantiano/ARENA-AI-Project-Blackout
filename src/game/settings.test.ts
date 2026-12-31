@@ -17,7 +17,7 @@ test('normalizeSettings returns defaults when given empty or malformed data', ()
   const bad = normalizeSettings({
     fov: 999,
     vmFovOffset: -50,
-    graphicsQuality: 'ultra',
+    graphicsQuality: 'extreme' as never,
     crosshairColor: 'purple',
     masterVolume: -5,
     mouseSensitivity: Number.NaN,

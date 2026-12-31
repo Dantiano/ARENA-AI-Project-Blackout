@@ -427,4 +427,32 @@ test('computeTargetFov locks world FOV when dynamicFov is disabled while preserv
   assert.equal(lockedAds, 56);
 });
 
+test('slide cancel: pressing crouch again mid-slide cancels and preserves momentum', () => {
+  const player = createInitialPlayerState({ x: 0, y: 0, z: 20, yaw: 0, pitch: 0 });
+  for (let i = 0; i < 20; i++) {
+    stepPlayer(player, { ...IDLE_INPUT, moveZ: 1, sprint: true }, 0.02, [], []);
+  }
+  stepPlayer(
+    player,
+    { ...IDLE_INPUT, moveZ: 1, sprint: true, crouch: true, crouchJustPressed: true },
+    0.02,
+    [],
+    [],
+  );
+  assert.equal(player.sliding, true);
+
+  const preCancelSpeed = Math.hypot(player.velocity.x, player.velocity.z);
+  const cancel = stepPlayer(
+    player,
+    { ...IDLE_INPUT, moveZ: 1, sprint: true, crouch: true, crouchJustPressed: true },
+    0.02,
+    [],
+    [],
+  );
+  assert.equal(cancel.slideCanceled, true);
+  assert.equal(player.sliding, false);
+  assert.ok(Math.hypot(player.velocity.x, player.velocity.z) >= preCancelSpeed * 0.85);
+  assert.equal(player.slideCooldownTimer > 0, true);
+});
+
 
