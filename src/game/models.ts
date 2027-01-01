@@ -1093,7 +1093,7 @@ export function buildOperatorFigure(role: OperatorRole, castShadow = true): THRE
     depthScale = 1,
     receive = true,
   ): THREE.Mesh => {
-    const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius * heavyScale, length, 6, 16), material);
+    const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius * heavyScale, length, 2, 8), material);
     mesh.position.set(x, y, z);
     mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
     mesh.scale.z = depthScale;
@@ -1115,7 +1115,7 @@ export function buildOperatorFigure(role: OperatorRole, castShadow = true): THRE
   addCapsule(0.2, 0.22, bodyMat, 0, 1.21, 0, [0, 0, 0], 0.76);
 
   // Compact plate carrier over the organic chest
-  const vest = new THREE.Mesh(new RoundedBoxGeometry(0.4 * heavyScale, 0.42, 0.22 * heavyScale, 3, 0.07), vestMat);
+  const vest = new THREE.Mesh(new RoundedBoxGeometry(0.4 * heavyScale, 0.42, 0.22 * heavyScale, 2, 0.07), vestMat);
   vest.position.set(0, 1.19, 0.025);
   vest.castShadow = castShadow;
   vest.receiveShadow = true;
@@ -1163,7 +1163,7 @@ export function buildOperatorFigure(role: OperatorRole, castShadow = true): THRE
   // Arms in a natural ready pose with rounded shoulders and gloves
   const handMat = role === 'medic' ? nitrileGlove : vestMat;
   for (const sx of [-0.25 * heavyScale, 0.25 * heavyScale]) {
-    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.082 * heavyScale, 16, 12), bodyMat);
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.082 * heavyScale, 10, 6), bodyMat);
     shoulder.position.set(sx, 1.38, 0.03);
     shoulder.castShadow = castShadow;
     shoulder.receiveShadow = true;
@@ -1175,7 +1175,7 @@ export function buildOperatorFigure(role: OperatorRole, castShadow = true): THRE
   group.add(makeBox(0.095, 0.095, 0.1, handMat, 0.115, 1.08, 0.2, false, false));
 
   // Head & headgear
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.122, 20, 16), balaclavaMat);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.122, 16, 10), balaclavaMat);
   head.position.set(0, 1.62, 0);
   head.scale.set(0.94, 1.05, 0.98);
   head.castShadow = castShadow;

@@ -38,7 +38,7 @@
    - Preserve ACES tone mapping and current shadow budget by quality tier.
 
 ## Independent implementation stages
-1. **Operator blockout approval:** original silhouette, proportions, chest rig and materials; visual approval before rigging.
+1. **Operator blockout approval:** original silhouette, proportions, chest rig and materials; inspect all class variants at `?review=operator`, with height/vertex/triangle metrics and side-by-side reference, before rigging.
 2. **Weapon asset approval:** final viewmodel and world LODs for MK18, M9, MP5, M870, L96; attachment sockets aligned with stats.
 3. **Environment set:** production replacements for current colliders; collider mapping is checked per prop before render approval.
 4. **Unit variants:** ghillie, night operator and K9 concept; K9 stays isolated until gameplay is authorized.

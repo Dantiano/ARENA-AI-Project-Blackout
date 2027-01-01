@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { GameHud } from './components/GameHud';
 import { PauseModal } from './components/PauseModal';
 import { TitleScreen } from './components/TitleScreen';
@@ -14,6 +14,18 @@ import { PROVING_GROUND_LEVEL } from './game/levelData';
 import { PORT_SECTOR_LEVEL } from './game/levelDataMultiplayer';
 import type { GameSettings, HudSnapshot, WeaponId } from './game/types';
 
+const OperatorApprovalScreen = lazy(() =>
+  import('./components/OperatorApprovalScreen').then((module) => ({
+    default: module.OperatorApprovalScreen,
+  })),
+);
+
+function getAssetReviewMode(): 'operator' | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('review') === 'operator' ? 'operator' : null;
+}
+
 function shouldEnableTouchByDefault(): boolean {
   if (typeof window === 'undefined') return false;
   const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
@@ -21,6 +33,22 @@ function shouldEnableTouchByDefault(): boolean {
 }
 
 export default function App() {
+  const assetReviewMode = getAssetReviewMode();
+
+  if (assetReviewMode === 'operator') {
+    return (
+      <Suspense
+        fallback={
+          <div className="grid h-full w-full place-items-center bg-[#0e1114] text-sm text-white/65">
+            Carregando inspeção do operador...
+          </div>
+        }
+      >
+        <OperatorApprovalScreen />
+      </Suspense>
+    );
+  }
+
   const mountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<FpsEngine | null>(null);
   const [hud, setHud] = useState<HudSnapshot | null>(null);
