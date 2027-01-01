@@ -2121,6 +2121,7 @@ export class FpsEngine {
           }
         }
       } else if (worldHit) {
+        const surfaceKind = worldHit.surface ?? 'concrete';
         this.spawnImpactSparks(
           worldHit.point.x,
           worldHit.point.y,
@@ -2128,8 +2129,9 @@ export class FpsEngine {
           worldHit.normal.x,
           worldHit.normal.y,
           worldHit.normal.z,
-          false,
+          surfaceKind === 'metal',
         );
+        this.audio.playFootstep(surfaceKind, 'crouch');
         if (p < 2) {
           _tmpVec.set(worldHit.point.x, worldHit.point.y, worldHit.point.z);
           this.spawnTracer(_muzzleWorld, _tmpVec);

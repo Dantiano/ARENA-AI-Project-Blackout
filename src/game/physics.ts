@@ -1103,6 +1103,7 @@ export interface RayHit {
   point: Vec3;
   normal: Vec3;
   boxId: string;
+  surface?: 'concrete' | 'metal' | 'wood' | 'earth';
 }
 
 /**
@@ -1203,6 +1204,7 @@ export function intersectRayAabb(
     },
     normal: { x: normalX, y: normalY, z: normalZ },
     boxId: box.id,
+    surface: box.surface,
   };
 }
 
