@@ -267,7 +267,7 @@ const TouchActionCluster = memo(function TouchActionCluster({
     opacity: layout[id].opacity,
   });
   const fixedButton =
-    'fixed rounded-full border flex items-center justify-center touch-surface active:scale-95';
+    'fixed rounded-full border flex items-center justify-center pointer-events-auto touch-surface active:scale-95';
 
   return (
     <>
@@ -363,7 +363,7 @@ const TouchActionCluster = memo(function TouchActionCluster({
       <button
         type="button"
         aria-label="Atirar"
-        className="fixed w-16 h-16 rounded-full border-2 border-[#e09c38] flex items-center justify-center text-xs font-semibold uppercase tracking-wider text-[#111417] active:scale-95 touch-surface"
+        className="fixed w-16 h-16 rounded-full border-2 border-[#e09c38] flex items-center justify-center pointer-events-auto text-xs font-semibold uppercase tracking-wider text-[#111417] active:scale-95 touch-surface"
         style={{ ...buttonStyle('fire'), backgroundColor: 'rgba(224,156,56,0.9)' }}
         onPointerDown={(e) => {
           e.preventDefault();
