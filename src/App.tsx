@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameHud } from './components/GameHud';
 import { PauseModal } from './components/PauseModal';
 import { TitleScreen } from './components/TitleScreen';
+import { GunsmithScreen } from './components/GunsmithScreen';
 import { TouchControls } from './components/TouchControls';
 import { FpsEngine } from './game/FpsEngine';
 import { PROVING_GROUND_LEVEL } from './game/levelData';
@@ -26,6 +27,7 @@ export default function App() {
   const [contextLost, setContextLost] = useState(false);
   const [touchEnabled, setTouchEnabled] = useState<boolean>(shouldEnableTouchByDefault);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [gunsmithWeapon, setGunsmithWeapon] = useState<WeaponId | null>(null);
 
   useEffect(() => {
     const mountEl = mountRef.current;
@@ -59,6 +61,8 @@ export default function App() {
   }, []);
 
   const handleStart = useCallback(() => engineRef.current?.startGame(), []);
+  const handleOpenGunsmith = useCallback((weaponId: WeaponId) => setGunsmithWeapon(weaponId), []);
+  const handleCloseGunsmith = useCallback(() => setGunsmithWeapon(null), []);
   const handleMultiplayer = useCallback(() => {
     // Switch to the multiplayer map and connect to the ws server
     engineRef.current?.startGame();
@@ -146,7 +150,27 @@ export default function App() {
         </div>
       )}
 
-      {hud?.phase === 'title' && <TitleScreen onStart={handleStart} onMultiplayer={handleMultiplayer} />}
+      {hud?.phase === 'title' && (
+        <>
+          <TitleScreen onStart={handleStart} onMultiplayer={handleMultiplayer} />
+          <button
+            type="button"
+            onClick={() => handleOpenGunsmith('mk18-blackout')}
+            className="fixed bottom-6 right-6 z-30 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[#e0e5ea] bg-[rgba(14,20,24,0.85)] border border-[rgba(224,156,56,0.4)] hover:bg-[rgba(224,156,56,0.12)] transition-colors cursor-pointer"
+            style={{ clipPath: 'polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))' }}
+          >
+            Gunsmith
+          </button>
+        </>
+      )}
+
+      {gunsmithWeapon && (
+        <GunsmithScreen
+          weaponId={gunsmithWeapon}
+          onConfirm={() => handleCloseGunsmith()}
+          onBack={() => handleCloseGunsmith()}
+        />
+      )}
 
       {hud?.phase === 'playing' && (
         <>
