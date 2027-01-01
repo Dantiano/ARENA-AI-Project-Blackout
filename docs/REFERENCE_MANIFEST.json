@@ -354,6 +354,234 @@
         "SHOOTHOUSE layout",
         "multiplayer map production"
       ]
+    },
+    {
+      "name": "AR weapon sheet A (1600x900)",
+      "category": "weapon-modeling-references",
+      "repositoryPath": "public/assets/aistudio/wp_ref_assault_rifle_sheet_a.jpg",
+      "publicUrl": "/assets/aistudio/wp_ref_assault_rifle_sheet_a.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1600,
+      "height": 900,
+      "megapixels": 1.44,
+      "bytes": 177000,
+      "sha256": "a31aba9e5ff4a0e6a17fe6bf8de1a4a79eb3bc650a067a17e1074933f5134320",
+      "existingSystemTargets": [
+        "weapons.ts",
+        "weaponLoadout.ts",
+        "GunsmithScreen",
+        "weapon viewmodels"
+      ]
+    },
+    {
+      "name": "AR concept full view",
+      "category": "weapon-modeling-references",
+      "repositoryPath": "public/assets/aistudio/wp_ref_assault_rifle_concept.jpg",
+      "publicUrl": "/assets/aistudio/wp_ref_assault_rifle_concept.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1600,
+      "height": 1138,
+      "megapixels": 1.82,
+      "bytes": 266596,
+      "sha256": "1ee23568e6186e4e8c84790e8f1f4989613db39fd6d29eea5e431345c20dd0d5",
+      "existingSystemTargets": [
+        "weapons.ts",
+        "weaponLoadout.ts",
+        "GunsmithScreen",
+        "weapon viewmodels"
+      ]
+    },
+    {
+      "name": "SMG concept A",
+      "category": "weapon-modeling-references",
+      "repositoryPath": "public/assets/aistudio/wp_ref_smg_concept_a.jpg",
+      "publicUrl": "/assets/aistudio/wp_ref_smg_concept_a.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1920,
+      "height": 1080,
+      "megapixels": 2.07,
+      "bytes": 470129,
+      "sha256": "dbec461144eab9d6fdea499fa96c76f3cd7020a452d1874c2c987df06fbcb4e1",
+      "existingSystemTargets": [
+        "weapons.ts",
+        "weaponLoadout.ts",
+        "GunsmithScreen",
+        "weapon viewmodels"
+      ]
+    },
+    {
+      "name": "SMG concept B",
+      "category": "weapon-modeling-references",
+      "repositoryPath": "public/assets/aistudio/wp_ref_smg_concept_b.jpg",
+      "publicUrl": "/assets/aistudio/wp_ref_smg_concept_b.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1920,
+      "height": 1080,
+      "megapixels": 2.07,
+      "bytes": 463167,
+      "sha256": "42d1eeda2cc25bfce398f736df309487d4c5e242fb62fd571563abe23e2b5b84",
+      "existingSystemTargets": [
+        "weapons.ts",
+        "weaponLoadout.ts",
+        "GunsmithScreen",
+        "weapon viewmodels"
+      ]
+    },
+    {
+      "name": "Pump shotgun concept",
+      "category": "weapon-modeling-references",
+      "repositoryPath": "public/assets/aistudio/wp_ref_pump_shotgun.jpg",
+      "publicUrl": "/assets/aistudio/wp_ref_pump_shotgun.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1920,
+      "height": 1475,
+      "megapixels": 2.83,
+      "bytes": 191912,
+      "sha256": "03240d2aecdb9f7ce7bac6e4badbd9bbb1d68a4e478be601b69559571adc8440",
+      "existingSystemTargets": [
+        "weapons.ts",
+        "weaponLoadout.ts",
+        "GunsmithScreen",
+        "weapon viewmodels"
+      ]
+    },
+    {
+      "name": "Sniper rifle concept",
+      "category": "weapon-modeling-references",
+      "repositoryPath": "public/assets/aistudio/wp_ref_sniper_rifle.jpg",
+      "publicUrl": "/assets/aistudio/wp_ref_sniper_rifle.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1500,
+      "height": 935,
+      "megapixels": 1.4,
+      "bytes": 111228,
+      "sha256": "d8a45f68d0d853002bad977a8d2b5d94fd698a3519cc9de429066165b1aff1e9",
+      "existingSystemTargets": [
+        "weapons.ts",
+        "weaponLoadout.ts",
+        "GunsmithScreen",
+        "weapon viewmodels"
+      ]
+    },
+    {
+      "name": "DMR sniper concept",
+      "category": "weapon-modeling-references",
+      "repositoryPath": "public/assets/aistudio/wp_ref_dmr_sniper.webp",
+      "publicUrl": "/assets/aistudio/wp_ref_dmr_sniper.webp",
+      "declaredExtension": "WEBP",
+      "detectedFormat": "WebP",
+      "width": 1024,
+      "height": 768,
+      "megapixels": 0.79,
+      "bytes": 84010,
+      "sha256": "f4edc2980e50fd45eb15ee4231fe977ea5e8f259660fd986c591a5349d13d93b",
+      "existingSystemTargets": [
+        "weapons.ts",
+        "weaponLoadout.ts",
+        "GunsmithScreen",
+        "weapon viewmodels"
+      ]
+    },
+    {
+      "name": "Revolver concept",
+      "category": "weapon-modeling-references",
+      "repositoryPath": "public/assets/aistudio/wp_ref_revolver_concept.jpg",
+      "publicUrl": "/assets/aistudio/wp_ref_revolver_concept.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1500,
+      "height": 1425,
+      "megapixels": 2.14,
+      "bytes": 608637,
+      "sha256": "657216fc1321cb71aa5a4abf8dc1a8536119989ee1552672d4c4d209101a0299",
+      "existingSystemTargets": [
+        "weapons.ts",
+        "weaponLoadout.ts",
+        "GunsmithScreen",
+        "weapon viewmodels"
+      ]
+    },
+    {
+      "name": "Sci-fi revolver concept",
+      "category": "weapon-modeling-references",
+      "repositoryPath": "public/assets/aistudio/wp_ref_revolver_sci_fi.webp",
+      "publicUrl": "/assets/aistudio/wp_ref_revolver_sci_fi.webp",
+      "declaredExtension": "WEBP",
+      "detectedFormat": "WebP",
+      "width": 1024,
+      "height": 1024,
+      "megapixels": 1.05,
+      "bytes": 33668,
+      "sha256": "b16a8bc9d35037d131643baef6ebf8883e9577b9dd4b7739c8dc1e2cd541214a",
+      "existingSystemTargets": [
+        "weapons.ts",
+        "weaponLoadout.ts",
+        "GunsmithScreen",
+        "weapon viewmodels"
+      ]
+    },
+    {
+      "name": "LMG concept",
+      "category": "weapon-modeling-references",
+      "repositoryPath": "public/assets/aistudio/wp_ref_light_machine_gun.jpg",
+      "publicUrl": "/assets/aistudio/wp_ref_light_machine_gun.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1920,
+      "height": 1080,
+      "megapixels": 2.07,
+      "bytes": 40031,
+      "sha256": "63f1d4127eb23556edae977f2d81e0bd3ea4da3c1af9329ba70016cb113a1bc3",
+      "existingSystemTargets": [
+        "weapons.ts",
+        "weaponLoadout.ts",
+        "GunsmithScreen",
+        "weapon viewmodels"
+      ]
+    },
+    {
+      "name": "Kunai blade sheet",
+      "category": "weapon-modeling-references",
+      "repositoryPath": "public/assets/aistudio/wp_ref_kunai_sheet.jpg",
+      "publicUrl": "/assets/aistudio/wp_ref_kunai_sheet.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 900,
+      "height": 1186,
+      "megapixels": 1.07,
+      "bytes": 71018,
+      "sha256": "d1f382a9aab36ca119dd7900b922cd856206757f5590e30c16f96a772cf4f0c4",
+      "existingSystemTargets": [
+        "weapons.ts",
+        "weaponLoadout.ts",
+        "GunsmithScreen",
+        "weapon viewmodels"
+      ]
+    },
+    {
+      "name": "Combat knife concept",
+      "category": "weapon-modeling-references",
+      "repositoryPath": "public/assets/aistudio/wp_ref_combat_knife.jpg",
+      "publicUrl": "/assets/aistudio/wp_ref_combat_knife.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 900,
+      "height": 548,
+      "megapixels": 0.49,
+      "bytes": 42848,
+      "sha256": "74dd92cdd974d2e976f1ae715a0a192815a2b9c8983e803e6eb35248e2fcf51e",
+      "existingSystemTargets": [
+        "weapons.ts",
+        "weaponLoadout.ts",
+        "GunsmithScreen",
+        "weapon viewmodels"
+      ]
     }
   ]
 }
