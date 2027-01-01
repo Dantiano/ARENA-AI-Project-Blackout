@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Volume2, VolumeX, Pause, RotateCcw, Smartphone, Gamepad2, Maximize2, Minimize2 } from 'lucide-react';
 import { computeComfortVignetteOpacity, crosshairColorToHex } from '../game/settings';
 import type { HudSnapshot, MinimapStaticGeometry, WeaponId } from '../game/types';
@@ -19,6 +20,126 @@ function getCardinal(deg: number): string {
   const dirs = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'];
   return dirs[Math.round(deg / 45) % 8];
 }
+
+interface HudQuickActionsProps {
+  gamepadConnected: boolean;
+  gamepadLabel: string;
+  isFullscreen: boolean;
+  muted: boolean;
+  touchEnabled: boolean;
+  onToggleMute: () => void;
+  onPause: () => void;
+  onRestart: () => void;
+  onToggleTouch: () => void;
+  onToggleFullscreen: () => void;
+}
+
+const HudQuickActions = memo(function HudQuickActions({
+  gamepadConnected,
+  gamepadLabel,
+  isFullscreen,
+  muted,
+  touchEnabled,
+  onToggleMute,
+  onPause,
+  onRestart,
+  onToggleTouch,
+  onToggleFullscreen,
+}: HudQuickActionsProps) {
+  return (
+    <div className="fixed safe-top-right flex items-center gap-1.5 pointer-events-auto">
+      {gamepadConnected && (
+        <div
+          title={`Controle conectado: ${gamepadLabel}`}
+          aria-label={`Controle conectado: ${gamepadLabel}`}
+          className="h-10 px-2.5 flex items-center gap-1.5 border border-[#e09c38] text-[#111417] font-mono-tabular text-[10px] uppercase tracking-wider"
+          style={{ backgroundColor: 'rgba(224,156,56,0.9)' }}
+        >
+          <Gamepad2 className="w-4 h-4" />
+          <span className="hidden sm:inline">{gamepadLabel.split(' ')[0]}</span>
+        </div>
+      )}
+
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+        title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+        onClick={(e) => {
+          e.currentTarget.blur();
+          onToggleFullscreen();
+        }}
+        className="w-10 h-10 flex items-center justify-center border border-[rgba(255,255,255,0.16)] text-[#e6e9ec] hover:bg-[rgba(255,255,255,0.12)] transition-colors cursor-pointer"
+        style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
+      >
+        {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+      </button>
+
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={touchEnabled ? 'Ocultar controles touch' : 'Mostrar controles touch'}
+        title="Controles Touch"
+        onClick={(e) => {
+          e.currentTarget.blur();
+          onToggleTouch();
+        }}
+        className="w-10 h-10 flex items-center justify-center border border-[rgba(255,255,255,0.16)] transition-colors cursor-pointer"
+        style={{
+          backgroundColor: touchEnabled ? 'rgba(214,145,45,0.88)' : 'rgba(14,18,22,0.72)',
+          color: touchEnabled ? '#111417' : '#e6e9ec',
+        }}
+      >
+        <Smartphone className="w-4 h-4" />
+      </button>
+
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={muted ? 'Ativar áudio' : 'Silenciar áudio'}
+        title="Áudio [M]"
+        onClick={(e) => {
+          e.currentTarget.blur();
+          onToggleMute();
+        }}
+        className="w-10 h-10 flex items-center justify-center border border-[rgba(255,255,255,0.16)] text-[#e6e9ec] hover:bg-[rgba(255,255,255,0.12)] transition-colors cursor-pointer"
+        style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
+      >
+        {muted ? <VolumeX className="w-4 h-4 text-[#e09c38]" /> : <Volume2 className="w-4 h-4" />}
+      </button>
+
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Reiniciar campo de provas"
+        title="Reiniciar"
+        onClick={(e) => {
+          e.currentTarget.blur();
+          onRestart();
+        }}
+        className="w-10 h-10 flex items-center justify-center border border-[rgba(255,255,255,0.16)] text-[#e6e9ec] hover:bg-[rgba(255,255,255,0.12)] transition-colors cursor-pointer"
+        style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
+      >
+        <RotateCcw className="w-4 h-4" />
+      </button>
+
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Pausar"
+        title="Pausar [P / Esc]"
+        onClick={(e) => {
+          e.currentTarget.blur();
+          onPause();
+        }}
+        className="w-10 h-10 flex items-center justify-center border border-[rgba(255,255,255,0.16)] text-[#e6e9ec] hover:bg-[rgba(255,255,255,0.12)] transition-colors cursor-pointer"
+        style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
+      >
+        <Pause className="w-4 h-4" />
+      </button>
+    </div>
+  );
+});
 
 export function GameHud({
   hud,
@@ -310,97 +431,18 @@ export function GameHud({
       </div>
 
       {/* Top-Right: Compact clickable utility icon buttons */}
-      <div className="fixed safe-top-right flex items-center gap-1.5 pointer-events-auto">
-        {hud.gamepadConnected && (
-          <div
-            title={`Controle conectado: ${hud.gamepadLabel}`}
-            aria-label={`Controle conectado: ${hud.gamepadLabel}`}
-            className="h-10 px-2.5 flex items-center gap-1.5 border border-[#e09c38] text-[#111417] font-mono-tabular text-[10px] uppercase tracking-wider"
-            style={{ backgroundColor: 'rgba(224,156,56,0.9)' }}
-          >
-            <Gamepad2 className="w-4 h-4" />
-            <span className="hidden sm:inline">{hud.gamepadLabel.split(' ')[0]}</span>
-          </div>
-        )}
-
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-          title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-          onClick={(e) => {
-            e.currentTarget.blur();
-            onToggleFullscreen();
-          }}
-          className="w-10 h-10 flex items-center justify-center border border-[rgba(255,255,255,0.16)] text-[#e6e9ec] hover:bg-[rgba(255,255,255,0.12)] transition-colors cursor-pointer"
-          style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
-        >
-          {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-        </button>
-
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={touchEnabled ? 'Ocultar controles touch' : 'Mostrar controles touch'}
-          title="Controles Touch"
-          onClick={(e) => {
-            e.currentTarget.blur();
-            onToggleTouch();
-          }}
-          className="w-10 h-10 flex items-center justify-center border border-[rgba(255,255,255,0.16)] transition-colors cursor-pointer"
-          style={{
-            backgroundColor: touchEnabled ? 'rgba(214,145,45,0.88)' : 'rgba(14,18,22,0.72)',
-            color: touchEnabled ? '#111417' : '#e6e9ec',
-          }}
-        >
-          <Smartphone className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={hud.muted ? 'Ativar áudio' : 'Silenciar áudio'}
-          title="Áudio [M]"
-          onClick={(e) => {
-            e.currentTarget.blur();
-            onToggleMute();
-          }}
-          className="w-10 h-10 flex items-center justify-center border border-[rgba(255,255,255,0.16)] text-[#e6e9ec] hover:bg-[rgba(255,255,255,0.12)] transition-colors cursor-pointer"
-          style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
-        >
-          {hud.muted ? <VolumeX className="w-4 h-4 text-[#e09c38]" /> : <Volume2 className="w-4 h-4" />}
-        </button>
-
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label="Reiniciar campo de provas"
-          title="Reiniciar"
-          onClick={(e) => {
-            e.currentTarget.blur();
-            onRestart();
-          }}
-          className="w-10 h-10 flex items-center justify-center border border-[rgba(255,255,255,0.16)] text-[#e6e9ec] hover:bg-[rgba(255,255,255,0.12)] transition-colors cursor-pointer"
-          style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
-        >
-          <RotateCcw className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label="Pausar"
-          title="Pausar [P / Esc]"
-          onClick={(e) => {
-            e.currentTarget.blur();
-            onPause();
-          }}
-          className="w-10 h-10 flex items-center justify-center border border-[rgba(255,255,255,0.16)] text-[#e6e9ec] hover:bg-[rgba(255,255,255,0.12)] transition-colors cursor-pointer"
-          style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
-        >
-          <Pause className="w-4 h-4" />
-        </button>
-      </div>
+      <HudQuickActions
+        gamepadConnected={hud.gamepadConnected}
+        gamepadLabel={hud.gamepadLabel}
+        isFullscreen={isFullscreen}
+        muted={hud.muted}
+        touchEnabled={touchEnabled}
+        onToggleMute={onToggleMute}
+        onPause={onPause}
+        onRestart={onRestart}
+        onToggleTouch={onToggleTouch}
+        onToggleFullscreen={onToggleFullscreen}
+      />
 
       {/* Bottom-Left: Vitality & stance (hidden on touch layout to clear thumbstick space) */}
       {!touchEnabled && (

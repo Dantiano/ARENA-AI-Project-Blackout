@@ -1,6 +1,6 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Crosshair, RefreshCw, ArrowUp, ArrowDown, Repeat2 } from 'lucide-react';
-import type { HudSnapshot } from '../game/types';
+import type { HudSnapshot, Stance } from '../game/types';
 
 interface TouchControlsProps {
   hud: HudSnapshot;
@@ -34,13 +34,10 @@ export function TouchControls({
 }: TouchControlsProps) {
   const [knobOffset, setKnobOffset] = useState({ x: 0, y: 0 });
   const [stickSprint, setStickSprint] = useState(false);
-  const [adsActive, setAdsActive] = useState(false);
-  const [crouchHeldVisual, setCrouchHeldVisual] = useState(false);
   const movePointerId = useRef<number | null>(null);
   const moveOrigin = useRef({ x: 0, y: 0 });
   const lookPointerId = useRef<number | null>(null);
   const lookLast = useRef({ x: 0, y: 0 });
-  const crouchPointerId = useRef<number | null>(null);
 
   const handleMoveDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (movePointerId.current !== null) return;
@@ -101,22 +98,6 @@ export function TouchControls({
   const handleLookUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (lookPointerId.current !== e.pointerId) return;
     lookPointerId.current = null;
-  };
-
-  const handleCrouchDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    if (crouchPointerId.current !== null) return;
-    crouchPointerId.current = e.pointerId;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setCrouchHeldVisual(true);
-    onCrouch(true);
-  };
-
-  const handleCrouchUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    if (crouchPointerId.current !== e.pointerId) return;
-    crouchPointerId.current = null;
-    setCrouchHeldVisual(false);
-    onCrouch(false);
   };
 
   const stanceBadge = hud.diving
@@ -196,115 +177,187 @@ export function TouchControls({
       </div>
 
       {/* Right Action Cluster (safe-area aware, >= 44px touch targets) */}
-      <div className="fixed safe-bottom-right flex flex-col items-end gap-2.5 pointer-events-auto">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-label="Deitar ou mergulhar"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              onProne();
-            }}
-            className="h-11 px-3 rounded-full border flex items-center justify-center text-[10px] font-mono-tabular uppercase tracking-wider active:bg-[rgba(224,156,56,0.65)] touch-surface"
-            style={{
-              borderColor: hud.stance === 'prone' || hud.diving ? '#e09c38' : 'rgba(255,255,255,0.28)',
-              backgroundColor:
-                hud.stance === 'prone' || hud.diving ? 'rgba(224,156,56,0.85)' : 'rgba(14,18,22,0.72)',
-              color: hud.stance === 'prone' || hud.diving ? '#111417' : '#e6e9ec',
-            }}
-          >
-            {hud.diving ? 'Dive' : hud.stance === 'prone' && hud.supine ? 'Supine' : 'Deitar'}
-          </button>
-          <button
-            type="button"
-            aria-label="Trocar arma"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              onSwitchWeapon();
-            }}
-            className="w-11 h-11 rounded-full border border-[rgba(255,255,255,0.28)] flex items-center justify-center text-[#e6e9ec] active:bg-[rgba(224,156,56,0.65)] touch-surface"
-            style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
-          >
-            <Repeat2 className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Recarregar arma"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              onReload();
-            }}
-            className="w-11 h-11 rounded-full border border-[rgba(255,255,255,0.28)] flex items-center justify-center text-[#e6e9ec] active:bg-[rgba(224,156,56,0.65)] touch-surface"
-            style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Mirar"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              const next = !adsActive;
-              setAdsActive(next);
-              onAds(next);
-            }}
-            className="w-11 h-11 rounded-full border flex items-center justify-center touch-surface"
-            style={{
-              borderColor: adsActive ? '#e09c38' : 'rgba(255,255,255,0.28)',
-              backgroundColor: adsActive ? 'rgba(224,156,56,0.85)' : 'rgba(14,18,22,0.72)',
-              color: adsActive ? '#111417' : '#e6e9ec',
-            }}
-          >
-            <Crosshair className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            aria-label="Agachar, deslizar ou segurar para mergulhar"
-            onPointerDown={handleCrouchDown}
-            onPointerUp={handleCrouchUp}
-            onPointerCancel={handleCrouchUp}
-            className="w-12 h-12 rounded-full border flex items-center justify-center touch-surface"
-            style={{
-              borderColor: crouchHeldVisual || hud.sliding ? '#e09c38' : 'rgba(255,255,255,0.28)',
-              backgroundColor:
-                crouchHeldVisual || hud.sliding ? 'rgba(224,156,56,0.85)' : 'rgba(14,18,22,0.72)',
-              color: crouchHeldVisual || hud.sliding ? '#111417' : '#e6e9ec',
-            }}
-          >
-            <ArrowDown className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
-            aria-label="Pular ou escalar"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              onJump();
-            }}
-            className="w-12 h-12 rounded-full border border-[rgba(255,255,255,0.28)] flex items-center justify-center text-[#e6e9ec] active:bg-[rgba(224,156,56,0.65)] touch-surface"
-            style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
-          >
-            <ArrowUp className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
-            aria-label="Atirar"
-            className="w-16 h-16 rounded-full border-2 border-[#e09c38] flex items-center justify-center text-xs font-semibold uppercase tracking-wider text-[#111417] active:scale-95 touch-surface"
-            style={{ backgroundColor: 'rgba(224,156,56,0.9)' }}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              e.currentTarget.setPointerCapture(e.pointerId);
-              onFire(true);
-            }}
-            onPointerUp={() => onFire(false)}
-            onPointerCancel={() => onFire(false)}
-          >
-            Atirar
-          </button>
-        </div>
-      </div>
+      <TouchActionCluster
+        stance={hud.stance}
+        sliding={hud.sliding}
+        diving={hud.diving}
+        supine={hud.supine}
+        onAds={onAds}
+        onCrouch={onCrouch}
+        onFire={onFire}
+        onJump={onJump}
+        onProne={onProne}
+        onReload={onReload}
+        onSwitchWeapon={onSwitchWeapon}
+      />
     </div>
   );
 }
+
+interface TouchActionClusterProps {
+  stance: Stance;
+  sliding: boolean;
+  diving: boolean;
+  supine: boolean;
+  onAds: (active: boolean) => void;
+  onCrouch: (active: boolean) => void;
+  onFire: (active: boolean) => void;
+  onJump: () => void;
+  onProne: () => void;
+  onReload: () => void;
+  onSwitchWeapon: () => void;
+}
+
+const TouchActionCluster = memo(function TouchActionCluster({
+  stance,
+  sliding,
+  diving,
+  supine,
+  onAds,
+  onCrouch,
+  onFire,
+  onJump,
+  onProne,
+  onReload,
+  onSwitchWeapon,
+}: TouchActionClusterProps) {
+  const [adsActive, setAdsActive] = useState(false);
+  const [crouchHeldVisual, setCrouchHeldVisual] = useState(false);
+  const crouchPointerId = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (crouchPointerId.current !== null) {
+      crouchPointerId.current = null;
+      onCrouch(false);
+    }
+  }, [onCrouch]);
+
+  const handleCrouchDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (crouchPointerId.current !== null) return;
+    crouchPointerId.current = e.pointerId;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setCrouchHeldVisual(true);
+    onCrouch(true);
+  };
+
+  const handleCrouchUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (crouchPointerId.current !== e.pointerId) return;
+    crouchPointerId.current = null;
+    setCrouchHeldVisual(false);
+    onCrouch(false);
+  };
+
+  const proneActive = stance === 'prone' || diving;
+
+  return (
+    <div className="fixed safe-bottom-right flex flex-col items-end gap-2.5 pointer-events-auto">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="Deitar ou mergulhar"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            onProne();
+          }}
+          className="h-11 px-3 rounded-full border flex items-center justify-center text-[10px] font-mono-tabular uppercase tracking-wider active:bg-[rgba(224,156,56,0.65)] touch-surface"
+          style={{
+            borderColor: proneActive ? '#e09c38' : 'rgba(255,255,255,0.28)',
+            backgroundColor: proneActive ? 'rgba(224,156,56,0.85)' : 'rgba(14,18,22,0.72)',
+            color: proneActive ? '#111417' : '#e6e9ec',
+          }}
+        >
+          {diving ? 'Dive' : stance === 'prone' && supine ? 'Supine' : 'Deitar'}
+        </button>
+        <button
+          type="button"
+          aria-label="Trocar arma"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            onSwitchWeapon();
+          }}
+          className="w-11 h-11 rounded-full border border-[rgba(255,255,255,0.28)] flex items-center justify-center text-[#e6e9ec] active:bg-[rgba(224,156,56,0.65)] touch-surface"
+          style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
+        >
+          <Repeat2 className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          aria-label="Recarregar arma"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            onReload();
+          }}
+          className="w-11 h-11 rounded-full border border-[rgba(255,255,255,0.28)] flex items-center justify-center text-[#e6e9ec] active:bg-[rgba(224,156,56,0.65)] touch-surface"
+          style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
+        >
+          <RefreshCw className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          aria-label="Mirar"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            const next = !adsActive;
+            setAdsActive(next);
+            onAds(next);
+          }}
+          className="w-11 h-11 rounded-full border flex items-center justify-center touch-surface"
+          style={{
+            borderColor: adsActive ? '#e09c38' : 'rgba(255,255,255,0.28)',
+            backgroundColor: adsActive ? 'rgba(224,156,56,0.85)' : 'rgba(14,18,22,0.72)',
+            color: adsActive ? '#111417' : '#e6e9ec',
+          }}
+        >
+          <Crosshair className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          aria-label="Agachar, deslizar ou segurar para mergulhar"
+          onPointerDown={handleCrouchDown}
+          onPointerUp={handleCrouchUp}
+          onPointerCancel={handleCrouchUp}
+          className="w-12 h-12 rounded-full border flex items-center justify-center touch-surface"
+          style={{
+            borderColor: crouchHeldVisual || sliding ? '#e09c38' : 'rgba(255,255,255,0.28)',
+            backgroundColor:
+              crouchHeldVisual || sliding ? 'rgba(224,156,56,0.85)' : 'rgba(14,18,22,0.72)',
+            color: crouchHeldVisual || sliding ? '#111417' : '#e6e9ec',
+          }}
+        >
+          <ArrowDown className="w-5 h-5" />
+        </button>
+        <button
+          type="button"
+          aria-label="Pular ou escalar"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            onJump();
+          }}
+          className="w-12 h-12 rounded-full border border-[rgba(255,255,255,0.28)] flex items-center justify-center text-[#e6e9ec] active:bg-[rgba(224,156,56,0.65)] touch-surface"
+          style={{ backgroundColor: 'rgba(14,18,22,0.72)' }}
+        >
+          <ArrowUp className="w-5 h-5" />
+        </button>
+        <button
+          type="button"
+          aria-label="Atirar"
+          className="w-16 h-16 rounded-full border-2 border-[#e09c38] flex items-center justify-center text-xs font-semibold uppercase tracking-wider text-[#111417] active:scale-95 touch-surface"
+          style={{ backgroundColor: 'rgba(224,156,56,0.9)' }}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.currentTarget.setPointerCapture(e.pointerId);
+            onFire(true);
+          }}
+          onPointerUp={() => onFire(false)}
+          onPointerCancel={() => onFire(false)}
+        >
+          Atirar
+        </button>
+      </div>
+    </div>
+  );
+});
