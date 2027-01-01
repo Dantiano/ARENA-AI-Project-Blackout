@@ -266,6 +266,8 @@ export class FpsEngine {
   private lastTotalTriangles = 0;
   private dynamicResScale = 1.0;
   private dynResCooldownSec = 0;
+  // Enemy AI disabled on the training ground — preserved for multiplayer/other modes.
+  // Re-enable by setting this to createEnemies(COMBAT_ENEMY_SPECS).
   private enemies: EnemyRuntime[] = [];
   private playerDamageFlashSec = 0;
   private playerDamageDirX = 0;
@@ -289,7 +291,7 @@ export class FpsEngine {
     this.player = createInitialPlayerState(this.level.spawn);
     this.inventory = createWeaponInventory();
     this.targetRuntimes = createTargetRuntimes(this.level.targets);
-    this.enemies = createEnemies(COMBAT_ENEMY_SPECS);
+    this.enemies = [];
 
     // Load saved FOV & auto-mantle preferences
     this.loadSettings();
