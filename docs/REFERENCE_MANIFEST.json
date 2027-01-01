@@ -1,0 +1,215 @@
+{
+  "manifestVersion": 1,
+  "repository": "Dantiano/ARENA-AI-Project-Blackout",
+  "requestedDirectory": "assets/reference",
+  "requestedDirectoryStatus": "not-present-at-audit",
+  "sourceDirectory": "public/assets/aistudio",
+  "sourceDirectoryStatus": "present-and-tracked",
+  "note": "No duplicate imports were created; the existing tracked reference set is used as the single source.",
+  "sha256Algorithm": "SHA-256",
+  "entries": [
+    {
+      "name": "Special Ops Operator & Base Arsenal",
+      "category": "operator-weapons",
+      "repositoryPath": "public/assets/aistudio/Special_ops_operator_with_weapons_0ccd7a71_4d7feb60.jpg",
+      "publicUrl": "/assets/aistudio/Special_ops_operator_with_weapons_0ccd7a71_4d7feb60.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1344,
+      "height": 756,
+      "megapixels": 1.02,
+      "bytes": 599968,
+      "sha256": "4d7feb6050c6d62bdeca286df7a66b7d98c50b4358d79e9dc5d92c1497b7b191",
+      "existingSystemTargets": [
+        "buildOperatorFigure",
+        "weapon viewmodels"
+      ]
+    },
+    {
+      "name": "Classes & Environment Props",
+      "category": "environment-props",
+      "repositoryPath": "public/assets/aistudio/Military_concept_art_character_b__4d4b4774_7a90eaa8.jpg",
+      "publicUrl": "/assets/aistudio/Military_concept_art_character_b__4d4b4774_7a90eaa8.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1344,
+      "height": 756,
+      "megapixels": 1.02,
+      "bytes": 751800,
+      "sha256": "7a90eaa8eb7c323e3f9767d50870a649c8eca7a054f6eca159899d0c550963b5",
+      "existingSystemTargets": [
+        "level props",
+        "InstancedMesh"
+      ]
+    },
+    {
+      "name": "Ghillie, Night Operator & K9",
+      "category": "units",
+      "repositoryPath": "public/assets/aistudio/WhatsApp_Image_2026-12-31_at_04.09.56__2__ebfb1ee8.jpg",
+      "publicUrl": "/assets/aistudio/WhatsApp_Image_2026-12-31_at_04.09.56__2__ebfb1ee8.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "WEBP",
+      "width": 1792,
+      "height": 1344,
+      "megapixels": 2.41,
+      "bytes": 679188,
+      "sha256": "ebfb1ee86689b650d51236484cbfff6e6723dc0719e4d8606736b98edf3c6a99",
+      "existingSystemTargets": [
+        "enemy variants",
+        "future K9 module"
+      ]
+    },
+    {
+      "name": "Full Arsenal Sheet",
+      "category": "weapons",
+      "repositoryPath": "public/assets/aistudio/WhatsApp_Image_2026-12-31_at_04.09.56__3__21600b4a.jpg",
+      "publicUrl": "/assets/aistudio/WhatsApp_Image_2026-12-31_at_04.09.56__3__21600b4a.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "WEBP",
+      "width": 1792,
+      "height": 1344,
+      "megapixels": 2.41,
+      "bytes": 262880,
+      "sha256": "21600b4a578722044a533010c767f8b07b960016ec7d4a20a4d647f7a548997e",
+      "existingSystemTargets": [
+        "five weapon specs",
+        "attachments"
+      ]
+    },
+    {
+      "name": "Five-Class Tactical Squad",
+      "category": "squad-classes",
+      "repositoryPath": "public/assets/aistudio/WhatsApp_Image_2026-12-31_at_04.09.56__1__c4d75ee6.jpg",
+      "publicUrl": "/assets/aistudio/WhatsApp_Image_2026-12-31_at_04.09.56__1__c4d75ee6.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "WEBP",
+      "width": 2288,
+      "height": 1088,
+      "megapixels": 2.49,
+      "bytes": 628374,
+      "sha256": "c4d75ee68af0b1c55d66d258973db535c5d38a3153dcff6960c890933637a731",
+      "existingSystemTargets": [
+        "operator variants",
+        "team roles"
+      ]
+    },
+    {
+      "name": "Military FPS Art Direction Board",
+      "category": "art-direction",
+      "repositoryPath": "public/assets/aistudio/FPS_military_game_design_board_46ff5a2a.jpg",
+      "publicUrl": "/assets/aistudio/FPS_military_game_design_board_46ff5a2a.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1344,
+      "height": 756,
+      "megapixels": 1.02,
+      "bytes": 745140,
+      "sha256": "fc75083a77dd5fadcdbf16ddd47da5df89facab53ba0af38a207e23527163aa7",
+      "existingSystemTargets": [
+        "material palette",
+        "HUD hierarchy"
+      ]
+    },
+    {
+      "name": "SMG Build Suggestions",
+      "category": "gunsmith",
+      "repositoryPath": "public/assets/aistudio/mac-10-build-suggestions-v0-8tm4u0qwa1xd1.jpg",
+      "publicUrl": "/assets/aistudio/mac-10-build-suggestions-v0-8tm4u0qwa1xd1.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 500,
+      "height": 230,
+      "megapixels": 0.12,
+      "bytes": 22245,
+      "sha256": "581fd16db4de68876638edb6275b54f61aca962e61f3b25e4ff05683fe34e1ea",
+      "existingSystemTargets": [
+        "GunsmithScreen",
+        "AttachmentModifiers"
+      ]
+    },
+    {
+      "name": "USEC Tactical Reference 01",
+      "category": "operator",
+      "repositoryPath": "public/assets/aistudio/nikita-buyanov-usec-screenshot1.jpg",
+      "publicUrl": "/assets/aistudio/nikita-buyanov-usec-screenshot1.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 860,
+      "height": 483,
+      "megapixels": 0.42,
+      "bytes": 57648,
+      "sha256": "44f966246f7141b484e21cf579180d9b368baf1b0b45989dfb8f633c708bd5f6",
+      "existingSystemTargets": [
+        "tactical materials",
+        "gear silhouette"
+      ]
+    },
+    {
+      "name": "USEC Tactical Reference 02",
+      "category": "operator",
+      "repositoryPath": "public/assets/aistudio/nikita-buyanov-usec-screenshot2.jpg",
+      "publicUrl": "/assets/aistudio/nikita-buyanov-usec-screenshot2.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 860,
+      "height": 481,
+      "megapixels": 0.41,
+      "bytes": 41569,
+      "sha256": "9a0edd4bea68e1af038fde3e70d7c42fbb4ef799385cc372e48eb61f039b1340",
+      "existingSystemTargets": [
+        "suppressed weapon setup"
+      ]
+    },
+    {
+      "name": "USEC Tactical Reference 03",
+      "category": "operator",
+      "repositoryPath": "public/assets/aistudio/nikita-buyanov-usec-screenshot3.jpg",
+      "publicUrl": "/assets/aistudio/nikita-buyanov-usec-screenshot3.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 860,
+      "height": 482,
+      "megapixels": 0.41,
+      "bytes": 48784,
+      "sha256": "8ed4faf82b961d5ca10a1b125f9535e1273b5b4e9f90064f5bab64cc36dac743",
+      "existingSystemTargets": [
+        "chest rig",
+        "shoulder gear"
+      ]
+    },
+    {
+      "name": "USEC Tactical Reference 04",
+      "category": "operator",
+      "repositoryPath": "public/assets/aistudio/nikita-buyanov-usec-screenshot4.jpg",
+      "publicUrl": "/assets/aistudio/nikita-buyanov-usec-screenshot4.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 860,
+      "height": 482,
+      "megapixels": 0.41,
+      "bytes": 43072,
+      "sha256": "efa80613879d623d955e0499189dd5bfc13e53893f4095d1c32fb1788f49c8ab",
+      "existingSystemTargets": [
+        "weathering",
+        "fabric/materials"
+      ]
+    },
+    {
+      "name": "USEC Tactical Reference 05",
+      "category": "operator",
+      "repositoryPath": "public/assets/aistudio/nikita-buyanov-usec-screenshot5.jpg",
+      "publicUrl": "/assets/aistudio/nikita-buyanov-usec-screenshot5.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 860,
+      "height": 480,
+      "megapixels": 0.41,
+      "bytes": 84268,
+      "sha256": "fd0fa6e21f2cbb63ab0c1241031193eb79b8629ef96dc026eae5ccb3976b2792",
+      "existingSystemTargets": [
+        "weapon ergonomics",
+        "operator loadout"
+      ]
+    }
+  ]
+}

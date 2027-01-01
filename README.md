@@ -78,5 +78,7 @@ npm test        # Node test runner via tsx
 - [Prompt operacional e ordens de desenvolvimento para Arena AI](docs/ARENA_AI_EXECUTION_ORDER.md)
 - [Prompt-mestre técnico](docs/DEVELOPMENT_PROMPT.md)
 - [Plano de teste Android WebView](docs/ANDROID_WEBVIEW_TEST_PLAN.md)
+- [Manifesto das referências visuais](docs/REFERENCE_MANIFEST.json)
+- [Plano de implementação Three.js](docs/THREEJS_REFERENCE_IMPLEMENTATION_PLAN.md)
 
 A execução atual é a Fase 1 — Fundação Android WebView. A homologação física permanece bloqueada até a evidência exigida no plano de teste.
