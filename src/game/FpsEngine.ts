@@ -64,6 +64,7 @@ import {
 } from './gamepad';
 import { createProceduralTextures, createStencilSignTexture, type ProceduralTextureSet } from './textures';
 import { createDeviceCapabilityReport, type DeviceCapabilityReport } from '../platform/deviceCapabilities';
+import { resolveLifecycleActions, type WebviewLifecycleEvent, type WebviewLifecycleAction } from '../platform/webviewLifecycle';
 import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_STORAGE_KEY } from './settings';
 import { getPreset } from './graphicsPresets';
 import {
@@ -2679,12 +2680,40 @@ export class FpsEngine {
   };
 
   private readonly onBlur = (): void => {
-    this.clearHeldInputs();
+    this.handleLifecycleActions(resolveLifecycleActions('blur'));
   };
 
   private readonly onVisibilityChange = (): void => {
-    if (document.hidden) this.clearHeldInputs();
+    this.handleLifecycleActions(resolveLifecycleActions(document.hidden ? 'hide' : 'show'));
   };
+
+  private readonly onPageHide = (): void => {
+    this.handleLifecycleActions(resolveLifecycleActions('pagehide'));
+  };
+
+  private readonly onFreeze = (): void => {
+    this.handleLifecycleActions(resolveLifecycleActions('freeze'));
+  };
+
+  private readonly onViewportChange = (): void => {
+    this.handleLifecycleActions(resolveLifecycleActions('orientationchange'));
+  };
+
+  private readonly onFullscreenChange = (): void => {
+    this.handleLifecycleActions(resolveLifecycleActions('fullscreenchange'));
+  };
+
+  private handleLifecycleActions(actions: readonly WebviewLifecycleAction[]): void {
+    for (const action of actions) {
+      if (action === 'pause') {
+        this.pauseGame();
+      } else if (action === 'clear-inputs') {
+        this.clearHeldInputs();
+      } else if (action === 'resize') {
+        this.handleResize();
+      }
+    }
+  }
 
   private readonly onContextLost = (e: Event): void => {
     e.preventDefault();
@@ -2729,7 +2758,11 @@ export class FpsEngine {
     window.addEventListener('blur', this.onBlur);
     window.addEventListener('gamepadconnected', this.onGamepadConnected);
     window.addEventListener('gamepaddisconnected', this.onGamepadDisconnected);
+    window.addEventListener('pagehide', this.onPageHide);
+    window.addEventListener('freeze', this.onFreeze);
+    window.addEventListener('orientationchange', this.onViewportChange);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
+    document.addEventListener('fullscreenchange', this.onFullscreenChange);
     document.addEventListener('pointerlockchange', this.onPointerLockChange);
     dom.addEventListener('mousedown', this.onMouseDown);
     dom.addEventListener('wheel', this.onWheel, { passive: true });
@@ -2747,7 +2780,11 @@ export class FpsEngine {
     window.removeEventListener('blur', this.onBlur);
     window.removeEventListener('gamepadconnected', this.onGamepadConnected);
     window.removeEventListener('gamepaddisconnected', this.onGamepadDisconnected);
+    window.removeEventListener('pagehide', this.onPageHide);
+    window.removeEventListener('freeze', this.onFreeze);
+    window.removeEventListener('orientationchange', this.onViewportChange);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    document.removeEventListener('fullscreenchange', this.onFullscreenChange);
     document.removeEventListener('pointerlockchange', this.onPointerLockChange);
     dom.removeEventListener('mousedown', this.onMouseDown);
     dom.removeEventListener('wheel', this.onWheel);
