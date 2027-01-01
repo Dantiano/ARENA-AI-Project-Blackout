@@ -138,6 +138,26 @@ test('ray-AABB intersection returns closest hit and surface normal', () => {
   assert.equal(closest.boxId, 'near');
 });
 
+test('ray inside an AABB exits through the nearest face within range', () => {
+  const box: ColliderBox = {
+    id: 'room',
+    label: 'Room',
+    minX: 0,
+    maxX: 2,
+    minY: 0,
+    maxY: 2,
+    minZ: 0,
+    maxZ: 2,
+  };
+
+  const exit = intersectRayAabb({ x: 1, y: 1, z: 1 }, { x: 0, y: 0, z: -1 }, box, 10);
+  assert.ok(exit);
+  assert.equal(exit.distance, 1);
+  assert.deepEqual(exit.normal, { x: 0, y: 0, z: -1 });
+
+  assert.equal(intersectRayAabb({ x: 1, y: 1, z: 1 }, { x: 0, y: 0, z: -1 }, box, 0.5), null);
+});
+
 test('mantle does not target a position occupied by another collider', () => {
   const target: ColliderBox = {
     id: 'mantle-target',

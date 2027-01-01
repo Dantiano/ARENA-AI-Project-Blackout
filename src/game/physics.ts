@@ -1158,6 +1158,14 @@ export function intersectRayAabb(
   let normalX = 0;
   let normalY = 0;
   let normalZ = 0;
+  let originInside =
+    origin.x > box.minX && origin.x < box.maxX &&
+    origin.y > box.minY && origin.y < box.maxY &&
+    origin.z > box.minZ && origin.z < box.maxZ;
+  let exitDistance = Number.POSITIVE_INFINITY;
+  let exitNormalX = 0;
+  let exitNormalY = 0;
+  let exitNormalZ = 0;
 
   // X slab
   if (Math.abs(dir.x) < 1e-8) {
@@ -1178,6 +1186,13 @@ export function intersectRayAabb(
       normalX = n;
       normalY = 0;
       normalZ = 0;
+    }
+    const exitNormal = dir.x > 0 ? 1 : -1;
+    if (t2 < exitDistance) {
+      exitDistance = t2;
+      exitNormalX = exitNormal;
+      exitNormalY = 0;
+      exitNormalZ = 0;
     }
     tMax = Math.min(tMax, t2);
     if (tMin > tMax) return null;
@@ -1203,6 +1218,13 @@ export function intersectRayAabb(
       normalY = n;
       normalZ = 0;
     }
+    const exitNormal = dir.y > 0 ? 1 : -1;
+    if (t2 < exitDistance) {
+      exitDistance = t2;
+      exitNormalX = 0;
+      exitNormalY = exitNormal;
+      exitNormalZ = 0;
+    }
     tMax = Math.min(tMax, t2);
     if (tMin > tMax) return null;
   }
@@ -1227,11 +1249,33 @@ export function intersectRayAabb(
       normalY = 0;
       normalZ = n;
     }
+    const exitNormal = dir.z > 0 ? 1 : -1;
+    if (t2 < exitDistance) {
+      exitDistance = t2;
+      exitNormalX = 0;
+      exitNormalY = 0;
+      exitNormalZ = exitNormal;
+    }
     tMax = Math.min(tMax, t2);
     if (tMin > tMax) return null;
   }
 
   if (tMin < 0 || tMin > maxDist) return null;
+
+  if (originInside) {
+    if (exitDistance > maxDist) return null;
+    return {
+      distance: exitDistance,
+      point: {
+        x: origin.x + dir.x * exitDistance,
+        y: origin.y + dir.y * exitDistance,
+        z: origin.z + dir.z * exitDistance,
+      },
+      normal: { x: exitNormalX, y: exitNormalY, z: exitNormalZ },
+      boxId: box.id,
+      surface: box.surface,
+    };
+  }
 
   return {
     distance: tMin,
