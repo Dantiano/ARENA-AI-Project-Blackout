@@ -1,0 +1,71 @@
+# ARENA AI — Project Blackout
+
+FPS em primeira pessoa com Three.js, física modular, arquitetura de armas e IA inimiga com patrulha por waypoints.
+
+## Controles
+
+| Ação | Teclado/Mouse | Gamepad | Toque |
+|------|--------------|---------|-------|
+| Mover | WASD / Setas | Left Stick | Joystick esquerdo |
+| Olhar | Mouse | Right Stick | Joystick direito |
+| Sprint | Shift | L3 | Auto-sprint |
+| Pular | Espaço | A (Xbox) | Botão Jump |
+| Agachar / Slide | C ou Ctrl | B | Botão Crouch |
+| Deitar / Dive | Z | X | Botão Prone |
+| Atirar | LMB ou F | RT | Botão Fire |
+| ADS (mira) | RMB | LT | Botão ADS |
+| Recarregar | R | X (Square) | Botão Reload |
+| Trocar arma | Scroll / 1-5 | Y / D-pad | Botão Switch |
+| Pausar | Esc | Start | Botão Pause |
+
+## Mecânicas
+
+- **Slide cancel**: aperte crouch de novo durante um slide para cancelar preservando momento
+- **Reload cancel**: aperte o gatilho ou faça slide durante a recarga para abortar
+- **Omni-sprint**: sprint em qualquer direção com pesos direcionais
+- **Mantling**: perto de bordas, o pulo dispara vault automático
+- **Dolphin dive**: sprint + prone dispara dive balístico em 360°
+
+## Qualidade Gráfica
+
+| Preset | Sombras | DPR | Anisotropia | Névoa |
+|--------|---------|-----|-------------|-------|
+| Baixa | Off | 1.0 | 1x | Densa |
+| Média | 1024px | 1.5 | 4x | Média |
+| Alta | 1024px | 2.0 | 8x | Leve |
+| Ultra | 2048px | 2.5 | 16x | Muito leve |
+
+Sliders de brilho (50%–180%) e névoa (0%–100%) no menu de pausa.
+Resolução dinâmica reduz DPI automaticamente se FPS < 42.
+
+## IA Inimiga
+
+- Patrulha por waypoints com velocidade configurável
+- Cone de visão + linha de visão (raycast não atravessa paredes)
+- Estados: patrol → alert → engage (delay de reação)
+- Tiro em burst com spread controlado
+- Dano no jogador com indicador direcional
+- Morte com queda procedural e respawn delay
+
+## Arsenal
+
+| Arma | Dano | Cadência | Pente | Alcance |
+|------|------|----------|-------|---------|
+| MK18 Blackout | 34 | 780 RPM | 30 | 55m |
+| M9 Blackout | 42 | 380 RPM | 15 | 35m |
+| MP5 Tactical | 24 | 850 RPM | 30 | 30m |
+| M870 Breacher | 16 ×7 | 70 RPM | 6 | 18m |
+| L96 Ghost | 125 | 42 RPM | 5 | 100m |
+
+## Rodando
+
+```bash
+npm install
+npm run dev     # http://localhost:3000
+npm run lint    # tsc --noEmit
+npm test        # tsx --test src/game/*.test.ts
+```
+
+## Testes
+
+81 testes cobrindo física, armas, IA inimiga, waves, drops, TTK, acessibilidade, áudio, gamepad e movimento procedural.
