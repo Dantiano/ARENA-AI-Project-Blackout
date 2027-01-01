@@ -63,6 +63,7 @@ import {
 } from './gamepad';
 import { createProceduralTextures, createStencilSignTexture, type ProceduralTextureSet } from './textures';
 import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_STORAGE_KEY } from './settings';
+import { getPreset } from './graphicsPresets';
 import {
   COMBAT_ENEMY_SPECS,
   applyDamageToEnemy,
@@ -275,6 +276,7 @@ export class FpsEngine {
   private bloomPass: UnrealBloomPass | null = null;
   private smaaPass: SMAAPass | null = null;
   private vignettePass: ShaderPass | null = null;
+  private gradingPass: ShaderPass | null = null;
 
   constructor(mountEl: HTMLElement, callbacks: FpsEngineCallbacks, autostart = false) {
     this.mountEl = mountEl;
@@ -1379,6 +1381,84 @@ export class FpsEngine {
     this.vignettePass = new ShaderPass(vignetteShader);
     this.composer.addPass(this.vignettePass);
 
+    // Color grading pass (CoD Mobile style: lift/gain/contrast/saturation + film grain + chromatic aberration + low-health grade)
+    const preset = getPreset(this.settings.graphicsQuality);
+    const gradingShader = {
+      uniforms: {
+        tDiffuse: { value: null as THREE.Texture | null },
+        contrast: { value: 1.06 },
+        saturation: { value: 1.04 },
+        liftR: { value: 0.0 },
+        gainR: { value: 1.0 },
+        lowHealth: { value: 0.0 },
+        grainAmount: { value: preset.filmGrain },
+        caStrength: { value: preset.chromaticAberration },
+        time: { value: 0.0 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform float contrast;
+        uniform float saturation;
+        uniform float liftR;
+        uniform float gainR;
+        uniform float lowHealth;
+        uniform float grainAmount;
+        uniform float caStrength;
+        uniform float time;
+        varying vec2 vUv;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+
+        void main() {
+          vec2 uv = vUv;
+          vec2 center = uv - 0.5;
+          float dist = length(center);
+
+          // Chromatic aberration at edges (CoD Mobile style)
+          vec3 color;
+          if (caStrength > 0.001) {
+            float ca = caStrength * dist * dist * 0.003;
+            color.r = texture2D(tDiffuse, uv + center * ca).r;
+            color.g = texture2D(tDiffuse, uv).g;
+            color.b = texture2D(tDiffuse, uv - center * ca).b;
+          } else {
+            color = texture2D(tDiffuse, uv).rgb;
+          }
+
+          // Contrast & saturation
+          color.rgb = (color.rgb - 0.5) * contrast + 0.5;
+          float luma = dot(color.rgb, vec3(0.2126, 0.7152, 0.0722));
+          color.rgb = mix(vec3(luma), color.rgb, saturation);
+
+          // Low-health red grade (damage overlay)
+          if (lowHealth > 0.001) {
+            color.r = mix(color.r, color.r * 1.35 + 0.08, lowHealth);
+            color.g = mix(color.g, color.g * 0.7, lowHealth);
+            color.b = mix(color.b, color.b * 0.65, lowHealth);
+          }
+
+          // Film grain (subtle, animated)
+          if (grainAmount > 0.001) {
+            float grain = (hash(uv * 512.0 + fract(time) * 100.0) - 0.5) * grainAmount;
+            color.rgb += grain;
+          }
+
+          gl_FragColor = vec4(clamp(color.rgb, 0.0, 1.0), 1.0);
+        }
+      `,
+    };
+    this.gradingPass = new ShaderPass(gradingShader);
+    this.composer.addPass(this.gradingPass);
+
     this.smaaPass = new SMAAPass();
     this.composer.addPass(this.smaaPass);
 
@@ -1535,6 +1615,13 @@ export class FpsEngine {
     }
 
     this.updateFx(dt);
+    if (this.gradingPass) {
+      const hpFrac = this.player.hp / this.player.maxHp;
+      const lowHealthGrade = hpFrac < 0.3 ? (0.3 - hpFrac) / 0.3 : 0;
+      const damageFlash = this.playerDamageFlashSec > 0 ? 0.35 : 0;
+      this.gradingPass.uniforms.lowHealth.value = Math.min(1, lowHealthGrade + damageFlash);
+      this.gradingPass.uniforms.time.value = this.elapsedSec;
+    }
     if (this.composer) {
       this.composer.render();
       this.renderer.clearDepth();
