@@ -15,6 +15,7 @@ import {
   buildFloodlightGenerator,
   buildFuelDrums,
   buildJerseyBarrier,
+  buildKnifeViewmodel,
   buildK9Dog,
   buildOperatorFigure,
   buildReactiveTarget,
@@ -64,6 +65,15 @@ import {
 import { createProceduralTextures, createStencilSignTexture, type ProceduralTextureSet } from './textures';
 import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_STORAGE_KEY } from './settings';
 import { getPreset } from './graphicsPresets';
+import {
+  createMeleeRuntime,
+  getMeleePose,
+  isMeleeStrikeWindow,
+  MELEE_ATTACK,
+  startMelee,
+  stepMelee,
+  type MeleeRuntime,
+} from './melee';
 import {
   computeModifiers,
   loadoutForWeapon,
@@ -283,7 +293,10 @@ export class FpsEngine {
   private playerDead = false;
   private playerDeathTimerSec = 0;
   private nearMissSec = 0;
+  private readonly meleeState: MeleeRuntime = createMeleeRuntime();
+  private meleeJustPressed = false;
   private readonly loadoutModifiers = new Map<WeaponId, AttachmentModifiers>();
+  private knifeModel: THREE.Group | null = null;
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;
   private vignettePass: ShaderPass | null = null;
@@ -454,6 +467,9 @@ export class FpsEngine {
     this.inventory = createWeaponInventory();
     this.activeWeaponId = 'mk18-blackout';
     this.lastWeaponId = 'm9-blackout';
+    this.meleeState.timerSec = 0;
+    this.meleeState.cooldownTimerSec = 0;
+    this.meleeState.strikeConsumed = false;
     this.updateActiveViewmodelVisibility();
     this.elapsedSec = 0;
     this.shotsFired = 0;
@@ -1370,13 +1386,18 @@ export class FpsEngine {
       this.weaponModels.set(id, built);
       this.weaponRoot.add(built.group);
     }
+    this.knifeModel = buildKnifeViewmodel();
+    this.knifeModel.visible = false;
+    this.weaponRoot.add(this.knifeModel);
     this.updateActiveViewmodelVisibility();
   }
 
   private updateActiveViewmodelVisibility(): void {
+    const meleeActive = this.meleeState.timerSec > 0;
     for (const [id, model] of this.weaponModels.entries()) {
-      model.group.visible = id === this.activeWeaponId;
+      model.group.visible = !meleeActive && id === this.activeWeaponId;
     }
+    if (this.knifeModel) this.knifeModel.visible = meleeActive;
   }
 
   private setupPostProcessing(width: number, height: number): void {
@@ -1935,12 +1956,19 @@ export class FpsEngine {
       }
     }
 
-    // Firing (Mouse Left, Touch Fire, Gamepad RT, or Keyboard KeyF)
+    // Quick melee (Keyboard F/V; fire remains LMB, Touch Fire and gamepad RT)
+    if (this.meleeJustPressed && weapon.reloadTimer <= 0 && weapon.equipTimer <= 0) {
+      if (startMelee(this.meleeState)) this.audio.playKnifeSwing();
+    }
+    this.meleeJustPressed = false;
+    stepMelee(this.meleeState, dt);
+    if (isMeleeStrikeWindow(this.meleeState)) this.handleMeleeStrike();
+
+    // Firing (Mouse Left, Touch Fire, Gamepad RT)
     const triggerHeld =
       this.mouseFireHeld ||
       this.touchFireHeld ||
-      gp.fireHeld ||
-      this.keysPressed.has('KeyF');
+      gp.fireHeld;
     const fireJust = this.fireJustPressed || gp.fireJustPressed;
     // Reload cancel on fire: pressing trigger during a reload aborts it so you can shoot immediately
     if (weapon.reloadTimer > 0 && fireJust) {
@@ -2249,7 +2277,75 @@ export class FpsEngine {
     }
 
     this.muzzleLight.intensity = this.muzzleFlashTimer > 0 && !isScopedIn ? 4.2 : 0;
+
+    if (this.knifeModel) {
+      const meleeActive = this.meleeState.timerSec > 0;
+      this.knifeModel.visible = meleeActive;
+      for (const [id, model] of this.weaponModels.entries()) {
+        model.group.visible = !meleeActive && id === this.activeWeaponId;
+      }
+      if (meleeActive) {
+        const pose = getMeleePose(this.meleeState);
+        this.knifeModel.position.set(pose.x, pose.y, pose.z);
+        this.knifeModel.rotation.set(pose.rotationX, pose.rotationY, pose.rotationZ);
+      }
+    }
     this.syncBodyDataset();
+  }
+
+  private handleMeleeStrike(): void {
+    this.camera.updateMatrixWorld();
+    _rayOrigin.copy(this.camera.position);
+    this.camera.getWorldDirection(_forward);
+    _rayDir.copy(_forward);
+    const origin = { x: _rayOrigin.x, y: _rayOrigin.y, z: _rayOrigin.z };
+    const direction = { x: _rayDir.x, y: _rayDir.y, z: _rayDir.z };
+
+    const worldHit = raycastClosestBox(origin, direction, this.level.colliders, MELEE_ATTACK.rangeMeters);
+    const maxTargetDistance = worldHit ? worldHit.distance : MELEE_ATTACK.rangeMeters;
+    const activeTargetBoxes = this.targetRuntimes
+      .filter((target) => !target.down)
+      .map((target) => target.collider);
+    const targetHit = raycastClosestBox(origin, direction, activeTargetBoxes, maxTargetDistance);
+
+    if (targetHit) {
+      const target = this.targetRuntimes.find((item) => item.id === targetHit.boxId);
+      if (target) {
+        const isHeadshot = targetHit.point.y >= target.collider.minY + 1.38;
+        const hitResult = applyHitToTarget(target, MELEE_ATTACK.damage, isHeadshot);
+        this.meleeState.strikeConsumed = true;
+        this.hitMarkerTimer = hitResult.eliminated ? 0.28 : 0.16;
+        this.hitMarkerKill = hitResult.eliminated;
+        if (hitResult.eliminated) this.targetsCleared += 1;
+        this.lastHitDistance = Math.round(targetHit.distance);
+        this.lastHitZone = isHeadshot ? 'Cabeça' : 'Corpo';
+        this.spawnImpactSparks(
+          targetHit.point.x,
+          targetHit.point.y,
+          targetHit.point.z,
+          targetHit.normal.x,
+          targetHit.normal.y,
+          targetHit.normal.z,
+          true,
+        );
+        this.audio.playKnifeImpact();
+        this.triggerHaptic(0.38, 0.26, 75);
+        this.trauma = Math.min(0.45, this.trauma + 0.08);
+      }
+    } else if (worldHit) {
+      this.meleeState.strikeConsumed = true;
+      this.spawnImpactSparks(
+        worldHit.point.x,
+        worldHit.point.y,
+        worldHit.point.z,
+        worldHit.normal.x,
+        worldHit.normal.y,
+        worldHit.normal.z,
+        worldHit.surface === 'metal',
+      );
+      this.audio.playKnifeImpact();
+      this.triggerHaptic(0.22, 0.16, 55);
+    }
   }
 
   private handleShotFired(
@@ -2398,6 +2494,7 @@ export class FpsEngine {
     this.mouseFireHeld = false;
     this.mouseAdsHeld = false;
     this.fireJustPressed = false;
+    this.meleeJustPressed = false;
     this.jumpJustPressed = false;
     this.crouchJustPressed = false;
     this.proneJustPressed = false;
@@ -2479,8 +2576,8 @@ export class FpsEngine {
       this.proneJustPressed = true;
     } else if (e.code === 'KeyX') {
       this.diveJustPressed = true;
-    } else if (e.code === 'KeyF') {
-      this.fireJustPressed = true;
+    } else if (e.code === 'KeyF' || e.code === 'KeyV') {
+      this.meleeJustPressed = true;
     } else if (e.code === 'KeyR') {
       this.triggerReload();
     } else if (e.code === 'Digit1') {
@@ -2727,6 +2824,7 @@ export class FpsEngine {
       hitMarkerKill: this.hitMarkerKill,
       lastHitDistance: this.lastHitDistance,
       lastHitZone: this.lastHitZone,
+      meleeActive: this.meleeState.timerSec > 0,
       playerDead: this.playerDead,
       damageFlashActive: this.playerDamageFlashSec > 0,
       damageDirectionDeg: Math.atan2(this.playerDamageDirX, this.playerDamageDirZ) * 180 / Math.PI,

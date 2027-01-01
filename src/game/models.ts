@@ -360,6 +360,60 @@ export function buildReactiveTarget(
 }
 
 /**
+ * Quick-access tactical knife viewmodel used by the F/V melee action.
+ */
+export function buildKnifeViewmodel(): THREE.Group {
+  const group = new THREE.Group();
+  const bladeSteel = new THREE.MeshStandardMaterial({
+    color: 0xb7c0c6,
+    roughness: 0.16,
+    metalness: 0.96,
+    envMapIntensity: 1.4,
+  });
+  const coatedBlade = new THREE.MeshStandardMaterial({
+    color: 0x23272b,
+    roughness: 0.28,
+    metalness: 0.84,
+    envMapIntensity: 1.15,
+  });
+  const gripMat = new THREE.MeshStandardMaterial({
+    color: 0x191c1e,
+    roughness: 0.82,
+    metalness: 0.04,
+  });
+  const gloveMat = new THREE.MeshStandardMaterial({
+    color: 0x262925,
+    roughness: 0.88,
+    metalness: 0.03,
+  });
+  const sleeveMat = new THREE.MeshStandardMaterial({
+    color: 0x4b4e3f,
+    roughness: 0.94,
+    metalness: 0.02,
+  });
+
+  const blade = makeBox(0.018, 0.052, 0.23, bladeSteel, 0, 0.008, -0.15, false, false);
+  blade.rotation.x = -0.03;
+  group.add(blade);
+  group.add(makeBox(0.016, 0.028, 0.06, coatedBlade, 0, 0.026, -0.285, false, false));
+  group.add(makeBox(0.05, 0.014, 0.018, coatedBlade, 0, 0.014, -0.035, false, false));
+  group.add(makeBox(0.032, 0.044, 0.11, gripMat, 0, -0.006, 0.03, false, false));
+  for (let i = 0; i < 4; i++) {
+    group.add(makeBox(0.036, 0.008, 0.012, coatedBlade, 0, -0.018 + i * 0.008, 0.0 + i * 0.018, false, false));
+  }
+
+  const hand = makeBox(0.05, 0.062, 0.072, gloveMat, 0, -0.012, 0.05, false, false);
+  hand.rotation.x = 0.16;
+  group.add(hand);
+  const arm = makeBox(0.058, 0.054, 0.22, sleeveMat, 0.055, -0.075, 0.18, false, false);
+  arm.rotation.set(0.24, 0.25, -0.08);
+  group.add(arm);
+
+  group.rotation.set(-0.2, 0.18, 0.24);
+  return group;
+}
+
+/**
  * Builds composite 8-12 part procedural first-person weapon viewmodels.
  * Designed as drop-in visual slots for FASE 02 GLB replacements.
  */

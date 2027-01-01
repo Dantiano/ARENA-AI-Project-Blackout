@@ -297,6 +297,62 @@ export class FpsAudio {
     casing.stop(casingTime + 0.065);
   }
 
+  playKnifeSwing(): void {
+    const bus = this.getReadyBus();
+    if (!bus || !this.noiseBuffer) return;
+    const { ctx, out } = bus;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.playbackRate.value = 1.3;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(720, now);
+    filter.frequency.exponentialRampToValueAtTime(2450, now + 0.11);
+    filter.Q.setValueAtTime(0.8, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.045, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(out);
+    src.start(now);
+    src.stop(now + 0.14);
+  }
+
+  playKnifeImpact(): void {
+    const bus = this.getReadyBus();
+    if (!bus || !this.noiseBuffer) return;
+    const { ctx, out } = bus;
+    const now = ctx.currentTime;
+
+    const cut = ctx.createBufferSource();
+    cut.buffer = this.noiseBuffer;
+    const cutFilter = ctx.createBiquadFilter();
+    cutFilter.type = 'highpass';
+    cutFilter.frequency.setValueAtTime(1850, now);
+    const cutGain = ctx.createGain();
+    cutGain.gain.setValueAtTime(0.18, now);
+    cutGain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    cut.connect(cutFilter);
+    cutFilter.connect(cutGain);
+    cutGain.connect(out);
+    cut.start(now);
+    cut.stop(now + 0.075);
+
+    const thud = ctx.createOscillator();
+    thud.type = 'triangle';
+    thud.frequency.setValueAtTime(320, now);
+    thud.frequency.exponentialRampToValueAtTime(94, now + 0.075);
+    const thudGain = ctx.createGain();
+    thudGain.gain.setValueAtTime(0.18, now);
+    thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    thud.connect(thudGain);
+    thudGain.connect(out);
+    thud.start(now);
+    thud.stop(now + 0.1);
+  }
+
   /**
    * Surface-aware, alternating L/R footsteps (concrete, metal, wood, earth)
    * scaled for crouch, walk, and sprint cadence.

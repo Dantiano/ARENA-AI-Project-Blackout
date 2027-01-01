@@ -98,13 +98,15 @@ export function TitleScreen({ onStart, onMultiplayer }: TitleScreenProps) {
         <span aria-hidden="true">·</span>
         <span>Mouse / Arrastar Olhar</span>
         <span aria-hidden="true">·</span>
-        <span>Clique / F Atirar</span>
+        <span>Clique Atirar</span>
         <span aria-hidden="true">·</span>
         <span>Botão Dir. / E Mirar</span>
         <span aria-hidden="true">·</span>
         <span>Espaço Pular</span>
         <span aria-hidden="true">·</span>
         <span>Shift Correr</span>
+        <span aria-hidden="true">·</span>
+        <span>F/V Faca</span>
         <span aria-hidden="true">·</span>
         <span>C Agachar</span>
         <span aria-hidden="true">·</span>

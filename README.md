@@ -12,7 +12,8 @@ FPS em primeira pessoa com Three.js, física modular, arquitetura de armas e IA 
 | Pular | Espaço | A (Xbox) | Botão Jump |
 | Agachar / Slide | C ou Ctrl | B | Botão Crouch |
 | Deitar / Dive | Z | X | Botão Prone |
-| Atirar | LMB ou F | RT | Botão Fire |
+| Atirar | LMB | RT | Botão Fire |
+| Faca (ataque rápido) | F ou V | — | — |
 | ADS (mira) | RMB | LT | Botão ADS |
 | Recarregar | R | X (Square) | Botão Reload |
 | Trocar arma | Scroll / 1-5 | Y / D-pad | Botão Switch |

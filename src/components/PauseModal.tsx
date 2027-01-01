@@ -709,7 +709,7 @@ export function PauseModal({
                     : 'Controle: nenhum detectado (pressione qualquer botão no Xbox / DualSense / Switch)'}
                 </p>
                 <p className="text-[#aeb7bf]">
-                  PC: WASD · Mouse · [1–5] Armas · R Recarregar · C Slide/Dive · Z Prone/Supine · X Dive · Espaço Pular/Mantle
+                  PC: WASD · Mouse · [1–5] Armas · F/V Faca · R Recarregar · C Slide/Dive · Z Prone/Supine · X Dive · Espaço Pular/Mantle
                 </p>
                 <p className="text-[#9ea8b0]">
                   Gamepad: LS/RS · LT/RT · A Pular · B Slide/Dive · LB Dive · RB Prone · X Recarregar · Y Trocar Arma

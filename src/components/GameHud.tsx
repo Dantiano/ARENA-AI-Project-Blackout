@@ -470,6 +470,13 @@ export function GameHud({
         </div>
       )}
 
+      {/* Quick knife feedback */}
+      {hud.meleeActive && (
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 px-3 py-1 border border-[rgba(224,156,56,0.55)] pointer-events-none" style={{ backgroundColor: 'rgba(14,18,22,0.82)' }}>
+          <p className="font-mono-tabular text-[11px] uppercase tracking-widest text-[#f5c273] hud-text-shadow">FACA</p>
+        </div>
+      )}
+
       {/* Subtle top-center pointer-lock hint when not locked (desktop only) */}
       {!touchEnabled && !hud.pointerLocked && !hud.isSoftwareGl && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 pointer-events-none">
