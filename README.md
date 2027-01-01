@@ -70,3 +70,12 @@ npm test        # tsx --test src/game/*.test.ts
 ## Testes
 
 81 testes cobrindo física, armas, IA inimiga, waves, drops, TTK, acessibilidade, áudio, gamepad e movimento procedural.
+
+
+## Documentação de produto e execução
+
+- [Framework de design e produção inspirado em Contract Wars](docs/CONTRACT_WARS_DESIGN_FRAMEWORK.md)
+- [Prompt operacional e ordens de desenvolvimento para Arena AI](docs/ARENA_AI_EXECUTION_ORDER.md)
+- [Prompt-mestre técnico](docs/DEVELOPMENT_PROMPT.md)
+
+A próxima execução recomendada é a Fase 0 — Auditoria Técnica, definida no prompt operacional. Não iniciar novas funcionalidades antes de registrar o estado real do repositório.

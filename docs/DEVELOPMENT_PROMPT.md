@@ -681,3 +681,41 @@ Ao escolher entre abordagens:
 7. Não agrupe tarefas independentes para “economizar commit”.
 
 Use este documento como prompt-mestre. Ele representa o estado real do projeto, as regras do processo, os sistemas já implementados e as pendências que ainda definem o desenvolvimento do Project Blackout.
+
+
+## 20. Diretriz de produto — Contract Wars Design Framework
+
+A direção de produto passa a integrar a filosofia de design de Contract Wars: FPS militar com combate tático, arsenal customizável, operadores/especializações, progressão, contratos, economia e modalidades PvP/PvE. O produto deve manter identidade própria e não copiar código, mapas, personagens, facções, interface, áudio ou assets proprietários da referência.
+
+Documentos normativos complementares:
+- `docs/CONTRACT_WARS_DESIGN_FRAMEWORK.md`: visão de produto, arquitetura Android WebView, pipeline artístico, progressão, economia, multiplayer, roadmap e homologação.
+- `docs/ARENA_AI_EXECUTION_ORDER.md`: prompt operacional completo, comandos de inspeção/validação, fases, critérios de aceitação, commits, publicação e formato de relatório.
+
+### 20.1 Regras de integração
+
+1. Evoluir o código existente; não reconstruir o projeto.
+2. Código e testes determinam o estado real. Não declarar funcionalidade concluída por estar apenas documentada.
+3. Preservar React, TypeScript, Vite, Three.js e WebGL 2 como stack atual, salvo RFC técnica e aprovação.
+4. Android WebView é a plataforma prioritária e precisa de validação em dispositivo real.
+5. Auditar módulos existentes antes de criar equivalentes.
+6. Integrar arsenal, inventário, progressão, contratos, economia e modos em ciclos completos.
+7. Manter o MR12 como modalidade independente; não apresentá-lo como reprodução histórica de Contract Wars.
+8. Auditar o backend WebSocket atual antes de considerar migração para Colyseus ou outra solução.
+9. Usar Blender e glTF/GLB no pipeline artístico, com otimização mobile e aprovação de concept/blockout antes de produção definitiva.
+10. O tribunal multiagente pode diagnosticar e recomendar; não pode alterar parâmetros competitivos de produção sem homologação.
+11. Não iniciar produção definitiva de novas funcionalidades durante a Fase 0.
+
+### 20.2 Próxima execução obrigatória
+
+A próxima ordem ao Arena AI é exclusivamente a **Fase 0 — Auditoria Técnica**, conforme `docs/ARENA_AI_EXECUTION_ORDER.md`.
+
+A auditoria deve:
+- confirmar branch, commit e working tree;
+- inventariar código, módulos, assets e testes;
+- executar lint, suíte de testes e build;
+- comparar documentação com implementação;
+- classificar cada sistema como implementado, parcial, desativado, desconectado ou pendente;
+- avaliar riscos de Android WebView, arte, multiplayer, IA e progressão;
+- produzir `docs/audits/PROJECT_STATE_AUDIT.md`.
+
+A Fase 0 não autoriza implementar novas funcionalidades, trocar dependências, migrar backend ou refazer assets. Ao concluir, apresentar evidências e aguardar nova ordem.
