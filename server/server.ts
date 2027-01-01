@@ -13,6 +13,7 @@ import {
   type ServerMessageType,
 } from '../src/game/multiplayer';
 import { createDefaultAgents, runAllAgents, DEFAULT_TRIBUNAL_CONFIG } from '../src/game/agents';
+import { isMovementTransitionValid, SERVER_TICK_SEC } from './movement';
 
 export const FIXED_TICK_RATE_HZ = 30;
 export const FIXED_TICK_INTERVAL_MS = Math.round(1000 / FIXED_TICK_RATE_HZ);
@@ -117,7 +118,7 @@ export function createMultiplayerServer(): MultiplayerServer {
         case 'state': {
           const state = msg.payload as PlayerNetState;
           if (state.id !== session.playerId) break;
-          if (state.x !== undefined && state.z !== undefined) {
+          if (isMovementTransitionValid(latestStates.get(session.playerId), state, SERVER_TICK_SEC)) {
             latestStates.set(session.playerId, state);
           }
           break;
