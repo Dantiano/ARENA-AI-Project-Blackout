@@ -66,7 +66,7 @@ Use os scripts que realmente existem no package.json. A baseline documentada inc
 ```bash
 npm install
 npm run lint
-npx tsx --test src/game/*.test.ts
+npm test
 npm run build
 npm run dev
 npx tsx server/index.ts

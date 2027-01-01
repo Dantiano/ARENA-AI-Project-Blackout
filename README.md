@@ -64,12 +64,12 @@ Resolução dinâmica reduz DPI automaticamente se FPS < 42.
 npm install
 npm run dev     # http://localhost:3000
 npm run lint    # tsc --noEmit
-npm test        # tsx --test src/game/*.test.ts
+npm test        # Node test runner via tsx
 ```
 
 ## Testes
 
-81 testes cobrindo física, armas, IA inimiga, waves, drops, TTK, acessibilidade, áudio, gamepad e movimento procedural.
+133 testes cobrindo física, armas, IA inimiga, waves, drops, TTK, acessibilidade, áudio, gamepad, movimento procedural e sessão multiplayer.
 
 
 ## Documentação de produto e execução

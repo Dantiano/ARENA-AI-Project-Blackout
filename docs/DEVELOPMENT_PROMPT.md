@@ -11,7 +11,7 @@ Trabalhe em português para o usuário, mantenha código, IDs de teste e commits
 3. **Mudança mínima e reversível.** Preserve contratos públicos, evita refatoração ampla, não altere arquivos não relacionados.
 4. **Teste antes de prometer.** Comandos de validação são:
    - `npm run lint` — TypeScript sem emissão.
-   - `npx tsx --test src/game/*.test.ts` — suíte atual, **132 testes**.
+   - `npm test` — suíte atual, **133 testes**.
    - `npm run build` — build de produção Vite.
    - `npm run dev` — cliente em `http://localhost:3000`.
    - `npx tsx server/index.ts` — servidor multiplayer em `http://0.0.0.0:3001`.
@@ -533,7 +533,7 @@ Pendência de balanceamento:
 
 ## 15. Testes e qualidade
 
-Suíte atual: **132 testes verdes**.
+Suíte atual: **133 testes verdes**.
 
 Cobertura atual inclui:
 
@@ -560,7 +560,7 @@ Cobertura atual inclui:
 Requisito de conclusão:
 
 - `npm run lint`,
-- `npx tsx --test src/game/*.test.ts`,
+- `npm test`,
 - `npm run build`,
 - commit com evidência,
 - push somente após verde.
@@ -588,7 +588,7 @@ Requisito de conclusão:
 - Sistema de partida CS2-like como módulo.
 - Multi-agente e tribunal como módulo.
 - Acessibilidade e conforto.
-- 132 testes.
+- 133 testes.
 
 ### Pendente
 
@@ -643,7 +643,7 @@ Requisito de conclusão:
 Uma tarefa só pode ser considerada concluída quando:
 
 1. o código compila,
-2. os 132 testes passam,
+2. os 133 testes passam,
 3. o build de produção passa,
 4. o comportamento foi verificado no contexto correto,
 5. mobile não regrediu,
