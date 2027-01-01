@@ -789,130 +789,233 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
   }
 
   if (weaponId === 'akr-74') {
-    // AK-pattern receiver with wooden furniture
-    group.add(makeBox(0.056, 0.078, 0.3, gunmetal, 0, 0, -0.02, false, false));
-    group.add(makeBox(0.05, 0.056, 0.26, tanAccent, 0, -0.048, -0.02, false, false));
-    // Barrel + slant brake
-    const akrBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.3, 10), gunmetal);
+    // AK-pattern receiver: trunnion + stamped magazine well + dust cover with taper
+    group.add(makeBox(0.054, 0.062, 0.14, gunmetal, 0, 0.004, -0.05, false, false));
+    group.add(makeBox(0.05, 0.05, 0.12, gunmetal, 0, 0.03, 0.06, false, false));
+    const dustCover = makeBox(0.052, 0.026, 0.22, gunmetal, 0, 0.052, -0.03, false, false);
+    dustCover.rotation.x = -0.015;
+    group.add(dustCover);
+    // Wooden furniture: handguard with cooling grooves + glazed grip
+    group.add(makeBox(0.054, 0.048, 0.08, tanAccent, 0, -0.002, -0.17, false, false));
+    for (let groove = 0; groove < 3; groove++) {
+      group.add(makeBox(0.056, 0.006, 0.012, gunmetal, 0, 0.012 - groove * 0.014, -0.17, false, false));
+    }
+    const akrGrip = makeBox(0.036, 0.09, 0.05, tanAccent, 0, -0.07, 0.035, false, false);
+    akrGrip.rotation.x = 0.3;
+    group.add(akrGrip);
+    // Barrel assembly: gas block, slant brake, stepped profile
+    const gasBlock = makeBox(0.026, 0.03, 0.032, gunmetal, 0, 0.03, -0.3, false, false);
+    gasBlock.rotation.z = 0.1;
+    group.add(gasBlock);
+    const akrBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.26, 12), gunmetal);
     akrBarrel.rotation.x = Math.PI / 2;
-    akrBarrel.position.set(0, 0.012, -0.32);
+    akrBarrel.position.set(0, 0.012, -0.34);
     group.add(akrBarrel);
-    group.add(makeBox(0.03, 0.02, 0.05, gunmetal, 0, 0.012, -0.48, false, false));
-    // Wooden handguard & stock
-    group.add(makeBox(0.052, 0.05, 0.18, tanAccent, 0, -0.004, -0.24, false, false));
-    group.add(makeBox(0.048, 0.05, 0.22, tanAccent, 0, -0.02, 0.22, false, false));
-    // Curved magazine hint
-    group.add(makeBox(0.04, 0.12, 0.07, gunmetal, 0, -0.1, -0.02, false, false));
-    // Charging handle acts as the bolt for cycling animation
-    const bolt = makeBox(0.026, 0.02, 0.05, polymer, 0.04, 0.03, 0.04, false, false);
+    const akrBrake = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.017, 0.05, 12), gunmetal);
+    akrBrake.rotation.x = Math.PI / 2;
+    akrBrake.rotation.z = 0.35;
+    akrBrake.position.set(0, 0.012, -0.49);
+    group.add(akrBrake);
+    // Buttstock with cheek riser
+    const akrStock = makeBox(0.044, 0.055, 0.2, tanAccent, 0, -0.024, 0.25, false, false);
+    akrStock.rotation.x = 0.02;
+    group.add(akrStock);
+    group.add(makeBox(0.04, 0.02, 0.08, tanAccent, 0, 0.014, 0.33, false, false));
+    // Curved AK magazine: three tapered segments
+    const magSegments: Array<[number, number]> = [
+      [-0.045, 0.05],
+      [-0.09, 0.046],
+      [-0.128, 0.04],
+    ];
+    let magAngle = 0;
+    for (const [magY, magW] of magSegments) {
+      const seg = makeBox(magW, 0.042, 0.068, polymer, 0, magY, -0.015, false, false);
+      seg.rotation.x = magAngle;
+      magAngle += 0.16;
+      group.add(seg);
+    }
+    // Charging handle (bolt) + safety lever detail
+    const bolt = makeBox(0.024, 0.018, 0.046, polymer, 0.038, 0.028, 0.02, false, false);
     group.add(bolt);
-    const akrRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.07, 0.05, false, false);
-    akrRightHand.rotation.x = 0.2;
+    const safetyLever = makeBox(0.01, 0.016, 0.06, gunmetal, -0.031, -0.012, 0.02, false, false);
+    safetyLever.rotation.x = 0.5;
+    group.add(safetyLever);
+    const akrRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.082, 0.045, false, false);
+    akrRightHand.rotation.x = 0.22;
     group.add(akrRightHand);
-    const akrLeftHand = makeBox(0.044, 0.06, 0.06, gloveMat, -0.014, -0.03, -0.24, false, false);
+    const akrLeftHand = makeBox(0.044, 0.06, 0.06, gloveMat, -0.014, -0.032, -0.2, false, false);
     group.add(akrLeftHand);
-    muzzleFlash.position.set(0, 0.012, -0.52);
+    muzzleFlash.position.set(0, 0.012, -0.54);
     group.add(muzzleFlash);
     return { group, muzzleFlash, slideOrBolt: bolt };
   }
 
   if (weaponId === 'vector-9') {
-    // Ultra-compact SMG block with angled foregrip
-    group.add(makeBox(0.05, 0.07, 0.2, polymer, 0, 0, 0, false, false));
-    group.add(makeBox(0.046, 0.04, 0.14, polymer, 0, 0.026, -0.16, false, false));
-    const vectorBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.1, 10), gunmetal);
+    // Ultra-compact SMG: two-tone polymer chassis with ribbed shroud
+    group.add(makeBox(0.05, 0.066, 0.19, polymer, 0, 0, 0, false, false));
+    group.add(makeBox(0.054, 0.03, 0.12, polymer, 0, 0.038, 0.0, false, false));
+    for (let rib = 0; rib < 4; rib++) {
+      group.add(makeBox(0.05, 0.008, 0.014, gunmetal, 0, 0.012, -0.1 + rib * 0.03, false, false));
+    }
+    // Short barrel + conical suppressor-ready tip
+    const vectorBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0095, 0.09, 12), gunmetal);
     vectorBarrel.rotation.x = Math.PI / 2;
-    vectorBarrel.position.set(0, 0.01, -0.27);
+    vectorBarrel.position.set(0, 0.01, -0.26);
     group.add(vectorBarrel);
-    // Thumbhole stock block
-    group.add(makeBox(0.044, 0.06, 0.14, polymer, 0, -0.01, 0.16, false, false));
-    const foregrip = makeBox(0.032, 0.09, 0.045, gunmetal, 0, -0.06, -0.2, false, false);
-    foregrip.rotation.x = 0.3;
+    const vectorTip = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.012, 0.05, 12), gunmetal);
+    vectorTip.rotation.x = Math.PI / 2;
+    vectorTip.position.set(0, 0.01, -0.32);
+    group.add(vectorTip);
+    // Thumbhole stock with spine
+    group.add(makeBox(0.044, 0.055, 0.12, polymer, 0, -0.008, 0.15, false, false));
+    group.add(makeBox(0.04, 0.018, 0.1, polymer, 0, 0.026, 0.16, false, false));
+    // Angled foregrip + mag in grip
+    const foregrip = makeBox(0.03, 0.085, 0.042, polymer, 0, -0.06, -0.19, false, false);
+    foregrip.rotation.x = 0.32;
     group.add(foregrip);
+    group.add(makeBox(0.038, 0.05, 0.05, gunmetal, 0, -0.055, 0.02, false, false));
+    // Picatinny rail with slots
+    for (let slot = 0; slot < 5; slot++) {
+      group.add(makeBox(0.03, 0.006, 0.014, gunmetal, 0, 0.056, -0.14 + slot * 0.028, false, false));
+    }
     const vectorBolt = makeBox(0.024, 0.018, 0.04, gunmetal, 0.032, 0.045, 0.02, false, false);
     group.add(vectorBolt);
-    const vectorRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.072, 0.03, false, false);
+    const vectorRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.075, 0.035, false, false);
     group.add(vectorRightHand);
-    const vectorLeftHand = makeBox(0.044, 0.06, 0.06, gloveMat, -0.012, -0.075, -0.2, false, false);
+    const vectorLeftHand = makeBox(0.044, 0.06, 0.06, gloveMat, -0.012, -0.078, -0.19, false, false);
     group.add(vectorLeftHand);
-    muzzleFlash.position.set(0, 0.01, -0.33);
+    muzzleFlash.position.set(0, 0.01, -0.36);
     group.add(muzzleFlash);
     return { group, muzzleFlash, slideOrBolt: vectorBolt };
   }
 
   if (weaponId === 'breach-12') {
-    // Semi-auto shotgun: wide barrel + tube magazine
-    group.add(makeBox(0.06, 0.07, 0.24, polymer, 0, 0, 0, false, false));
-    const breachBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.36, 12), gunmetal);
+    // Semi-auto shotgun: vent rib, heat shield and receiver taper
+    group.add(makeBox(0.06, 0.06, 0.16, gunmetal, 0, 0, 0, false, false));
+    group.add(makeBox(0.056, 0.05, 0.1, polymer, 0, -0.04, 0.04, false, false));
+    // Barrel with vent rib (bead front sight)
+    const breachBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.36, 14), gunmetal);
     breachBarrel.rotation.x = Math.PI / 2;
-    breachBarrel.position.set(0, 0.014, -0.3);
+    breachBarrel.position.set(0, 0.014, -0.28);
     group.add(breachBarrel);
-    const tubeMag = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 10), gunmetal);
+    for (let vent = 0; vent < 5; vent++) {
+      group.add(makeBox(0.008, 0.008, 0.05, gunmetal, -0.014, 0.032, -0.14 - vent * 0.06, false, false));
+      group.add(makeBox(0.008, 0.008, 0.05, gunmetal, 0.014, 0.032, -0.14 - vent * 0.06, false, false));
+    }
+    group.add(makeBox(0.006, 0.012, 0.012, reticleDot, 0, 0.038, -0.44, false, false));
+    // Tube magazine with cap
+    const tubeMag = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 12), gunmetal);
     tubeMag.rotation.x = Math.PI / 2;
-    tubeMag.position.set(0, -0.026, -0.26);
+    tubeMag.position.set(0, -0.024, -0.24);
     group.add(tubeMag);
-    group.add(makeBox(0.05, 0.05, 0.2, polymer, 0, -0.012, 0.2, false, false));
-    const breachBolt = makeBox(0.03, 0.022, 0.05, gunmetal, 0.036, 0.032, -0.02, false, false);
+    const tubeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.03, 12), gunmetal);
+    tubeCap.rotation.x = Math.PI / 2;
+    tubeCap.position.set(0, -0.024, -0.39);
+    group.add(tubeCap);
+    // Pump handle (ribed)
+    const pump = makeBox(0.05, 0.03, 0.08, polymer, 0, -0.024, -0.2, false, false);
+    group.add(pump);
+    // Stock with recoil pad
+    group.add(makeBox(0.05, 0.05, 0.18, tanAccent, 0, -0.014, 0.19, false, false));
+    group.add(makeBox(0.052, 0.07, 0.03, polymer, 0, -0.02, 0.29, false, false));
+    const breachBolt = makeBox(0.03, 0.022, 0.05, gunmetal, 0.036, 0.03, -0.02, false, false);
     group.add(breachBolt);
-    const breachRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.07, 0.06, false, false);
+    const breachRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.07, 0.07, false, false);
     group.add(breachRightHand);
-    const breachLeftHand = makeBox(0.044, 0.06, 0.06, gloveMat, -0.014, -0.03, -0.2, false, false);
+    const breachLeftHand = makeBox(0.046, 0.062, 0.062, gloveMat, -0.012, -0.04, -0.2, false, false);
     group.add(breachLeftHand);
-    muzzleFlash.position.set(0, 0.014, -0.5);
+    muzzleFlash.position.set(0, 0.014, -0.48);
     muzzleFlash.scale.set(1.1, 1.1, 2);
     group.add(muzzleFlash);
-    return { group, muzzleFlash, slideOrBolt: breachBolt };
+    return { group, muzzleFlash, slideOrBolt: pump };
   }
 
   if (weaponId === 'longbow-dmr') {
-    // Long-range DMR with low-profile scope
-    group.add(makeBox(0.052, 0.07, 0.28, polymer, 0, 0, 0, false, false));
-    const dmrBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.44, 10), gunmetal);
-    dmrBarrel.rotation.x = Math.PI / 2;
-    dmrBarrel.position.set(0, 0.012, -0.36);
-    group.add(dmrBarrel);
-    // Low scope tube + lens ring
-    const scopeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.16, 12), gunmetal);
+    // Long-range DMR: free-float chassis, flared magwell, precision scope
+    group.add(makeBox(0.05, 0.062, 0.2, polymer, 0, 0, -0.02, false, false));
+    group.add(makeBox(0.046, 0.03, 0.12, polymer, 0, 0.034, 0.04, false, false));
+    // Barrel with stepped profile + suppressor threads
+    const dmrBarrelA = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.3, 12), gunmetal);
+    dmrBarrelA.rotation.x = Math.PI / 2;
+    dmrBarrelA.position.set(0, 0.012, -0.25);
+    group.add(dmrBarrelA);
+    const dmrBarrelB = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.16, 12), gunmetal);
+    dmrBarrelB.rotation.x = Math.PI / 2;
+    dmrBarrelB.position.set(0, 0.012, -0.46);
+    group.add(dmrBarrelB);
+    const dmrBrake = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.06, 12), gunmetal);
+    dmrBrake.rotation.x = Math.PI / 2;
+    dmrBrake.position.set(0, 0.012, -0.56);
+    group.add(dmrBrake);
+    // Precision scope: tube + objective bell + turrets + lens
+    const scopeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.15, 12), gunmetal);
     scopeTube.rotation.x = Math.PI / 2;
-    scopeTube.position.set(0, 0.062, -0.02);
+    scopeTube.position.set(0, 0.062, 0.0);
     group.add(scopeTube);
-    group.add(makeBox(0.012, 0.02, 0.03, gunmetal, 0, 0.045, 0.03, false, false));
-    group.add(makeBox(0.012, 0.02, 0.03, gunmetal, 0, 0.045, -0.07, false, false));
-    // Skeleton stock
-    group.add(makeBox(0.044, 0.024, 0.2, polymer, 0, -0.01, 0.24, false, false));
-    group.add(makeBox(0.044, 0.06, 0.05, polymer, 0, -0.035, 0.32, false, false));
+    const scopeBell = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.02, 0.05, 12), gunmetal);
+    scopeBell.rotation.x = Math.PI / 2;
+    scopeBell.position.set(0, 0.062, -0.09);
+    group.add(scopeBell);
+    const scopeLens = new THREE.Mesh(new THREE.CircleGeometry(0.024, 12), opticGlass);
+    scopeLens.position.set(0, 0.062, -0.115);
+    group.add(scopeLens);
+    group.add(makeBox(0.012, 0.024, 0.012, gunmetal, 0.0, 0.042, 0.045, false, false));
+    group.add(makeBox(0.024, 0.012, 0.012, gunmetal, 0.0, 0.062, -0.02, false, false));
+    // Skeleton stock with adjustable cheek piece
+    group.add(makeBox(0.042, 0.022, 0.2, polymer, 0, -0.012, 0.26, false, false));
+    group.add(makeBox(0.044, 0.055, 0.045, polymer, 0, -0.038, 0.34, false, false));
+    group.add(makeBox(0.036, 0.026, 0.09, polymer, 0, 0.012, 0.3, false, false));
+    // Magwell + magazine
+    group.add(makeBox(0.044, 0.024, 0.08, gunmetal, 0, -0.044, -0.03, false, false));
+    group.add(makeBox(0.038, 0.07, 0.055, polymer, 0, -0.09, -0.03, false, false));
     const dmrBolt = makeBox(0.024, 0.02, 0.05, gunmetal, 0.034, 0.028, 0.05, false, false);
     group.add(dmrBolt);
     const dmrRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.07, 0.06, false, false);
     group.add(dmrRightHand);
-    const dmrLeftHand = makeBox(0.044, 0.06, 0.06, gloveMat, -0.014, -0.03, -0.26, false, false);
+    const dmrLeftHand = makeBox(0.044, 0.06, 0.06, gloveMat, -0.014, -0.032, -0.26, false, false);
     group.add(dmrLeftHand);
-    muzzleFlash.position.set(0, 0.012, -0.6);
+    muzzleFlash.position.set(0, 0.012, -0.62);
     group.add(muzzleFlash);
     return { group, muzzleFlash, slideOrBolt: dmrBolt };
   }
 
   if (weaponId === 'judge-357') {
-    // Exposed-cylinder revolver
-    group.add(makeBox(0.036, 0.034, 0.1, gunmetal, 0, 0, -0.04, false, false));
-    const judgeBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.12, 10), gunmetal);
+    // Exposed-cylinder revolver: vented shroud, fluted cylinder, half-cock hammer
+    group.add(makeBox(0.036, 0.03, 0.09, gunmetal, 0, 0.004, 0.0, false, false));
+    // Barrel with vent rib shroud
+    const judgeBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.013, 0.12, 12), gunmetal);
     judgeBarrel.rotation.x = Math.PI / 2;
     judgeBarrel.position.set(0, 0.012, -0.14);
     group.add(judgeBarrel);
-    // Cylinder block
-    const cylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.05, 8), gunmetal);
+    group.add(makeBox(0.024, 0.01, 0.1, gunmetal, 0, 0.03, -0.13, false, false));
+    group.add(makeBox(0.024, 0.008, 0.03, gunmetal, 0, 0.02, -0.19, false, false));
+    // Fluted cylinder: main drum + flutes as inset boxes
+    const cylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.052, 10), gunmetal);
     cylinder.rotation.x = Math.PI / 2;
-    cylinder.position.set(0, 0.006, -0.02);
+    cylinder.position.set(0, 0.006, -0.018);
     group.add(cylinder);
-    // Hammer
-    group.add(makeBox(0.012, 0.028, 0.02, gunmetal, 0, 0.036, 0.045, false, false));
-    // Wooden grip
-    const judgeGrip = makeBox(0.034, 0.1, 0.05, tanAccent, 0, -0.06, 0.03, false, false);
-    judgeGrip.rotation.x = 0.24;
+    for (let flute = 0; flute < 3; flute++) {
+      const fluteBox = makeBox(0.006, 0.02, 0.054, polymer, -0.014 + flute * 0.014, 0.006, -0.018, false, false);
+      fluteBox.rotation.z = 0.2 * (flute - 1);
+      group.add(fluteBox);
+    }
+    // Frame topstrap + hammer with spur
+    group.add(makeBox(0.03, 0.008, 0.1, gunmetal, 0, 0.036, -0.02, false, false));
+    const hammer = makeBox(0.012, 0.026, 0.018, gunmetal, 0, 0.04, 0.045, false, false);
+    hammer.rotation.x = -0.3;
+    group.add(hammer);
+    // Trigger guard + trigger
+    const guard = makeBox(0.008, 0.02, 0.036, gunmetal, 0, -0.034, -0.015, false, false);
+    group.add(guard);
+    group.add(makeBox(0.008, 0.018, 0.008, gunmetal, 0, -0.024, -0.02, false, false));
+    // Walnut grip with diamond inlay hint
+    const judgeGrip = makeBox(0.034, 0.095, 0.048, tanAccent, 0, -0.062, 0.032, false, false);
+    judgeGrip.rotation.x = 0.26;
     group.add(judgeGrip);
-    const judgeRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.066, 0.035, false, false);
+    group.add(makeBox(0.02, 0.024, 0.02, gunmetal, 0, -0.05, 0.02, false, false));
+    const judgeRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.068, 0.038, false, false);
     group.add(judgeRightHand);
-    muzzleFlash.position.set(0, 0.012, -0.21);
+    muzzleFlash.position.set(0, 0.012, -0.215);
     group.add(muzzleFlash);
     return { group, muzzleFlash, slideOrBolt: cylinder };
   }
