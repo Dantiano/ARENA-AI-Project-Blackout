@@ -952,7 +952,7 @@ export class FpsEngine {
         color: 0xffffff,
         map: this.textures.desertColor,
         roughnessMap: this.textures.desertRoughness,
-        roughness: 0.96,
+        roughness: 1,
         metalness: 0.0,
       }),
     );
@@ -1012,7 +1012,7 @@ export class FpsEngine {
         bumpMap: this.textures.groundBump,
         roughnessMap: this.textures.groundRoughness,
         bumpScale: 0.025,
-        roughness: 0.86,
+        roughness: 1,
         metalness: 0.04,
       }),
     );
@@ -1028,7 +1028,7 @@ export class FpsEngine {
       bumpMap: this.textures.concreteBump,
       roughnessMap: this.textures.concreteRoughness,
       bumpScale: 0.035,
-      roughness: 0.89,
+      roughness: 1,
       metalness: 0.04,
     });
     const darkConcreteMat = new THREE.MeshStandardMaterial({
@@ -1036,21 +1036,21 @@ export class FpsEngine {
       bumpMap: this.textures.concreteBump,
       roughnessMap: this.textures.concreteRoughness,
       bumpScale: 0.03,
-      roughness: 0.9,
+      roughness: 1,
       metalness: 0.06,
     });
     const hazardMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       map: this.textures.hazardColor,
       roughnessMap: this.textures.paintRoughness,
-      roughness: 0.56,
+      roughness: 1,
       metalness: 0.1,
     });
     const steelTrimMat = new THREE.MeshStandardMaterial({
       color: 0x383e44,
       map: this.textures.paintColor,
       roughnessMap: this.textures.paintRoughness,
-      roughness: 0.42,
+      roughness: 1,
       metalness: 0.76,
     });
 
@@ -1114,8 +1114,9 @@ export class FpsEngine {
       [3.8, 5.5],
       [-0.4, -2.5],
     ];
+    const barrierTemplate = buildJerseyBarrier(3.2, this.textures, cast);
     for (const [bx, bz] of barriers) {
-      const b = buildJerseyBarrier(3.2, this.textures, cast);
+      const b = barrierTemplate.clone();
       b.position.set(bx, 0, bz);
       this.scene.add(b);
       this.addContactShadow(bx, bz, 3.8, 1.5);
@@ -1304,8 +1305,9 @@ export class FpsEngine {
       [-14.6, 15.2],
       [17.6, -10.5],
     ];
+    const drumTemplate = buildFuelDrums(cast);
     for (const [dx, dz] of drumPositions) {
-      const drums = buildFuelDrums(cast);
+      const drums = drumTemplate.clone();
       drums.position.set(dx, 0, dz);
       this.scene.add(drums);
       this.addContactShadow(dx, dz, 1.9, 1.8);
@@ -1316,8 +1318,9 @@ export class FpsEngine {
       [-6.8, 22.8, 0.35],
       [13.2, -13.6, -0.25],
     ];
+    const genTemplate = buildFloodlightGenerator(cast);
     for (const [gx, gz, gyaw] of genSpecs) {
-      const gen = buildFloodlightGenerator(cast);
+      const gen = genTemplate.clone();
       gen.position.set(gx, 0, gz);
       gen.rotation.y = gyaw;
       this.scene.add(gen);
@@ -1325,11 +1328,12 @@ export class FpsEngine {
     }
 
     // 20. Barbed-wire security fences framing range wings
+    const fenceTemplate = buildBarbedFence(9.0, cast);
     for (const [fx, fz] of [
       [-24.0, -18.5],
       [24.0, -18.5],
     ]) {
-      const fence = buildBarbedFence(9.0, cast);
+      const fence = fenceTemplate.clone();
       fence.position.set(fx, 0, fz);
       this.scene.add(fence);
     }

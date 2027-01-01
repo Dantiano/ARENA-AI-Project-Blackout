@@ -71,3 +71,35 @@ test('cached props reuse shared texture-backed materials', () => {
 
   resetPropMaterialCache();
 });
+
+test('roughness maps drive material response without scalar skew', () => {
+  const textures = createTextureSet();
+  resetPropMaterialCache(textures);
+
+  const barrierBody = materialOf((buildJerseyBarrier(2, textures, false)).children[0]);
+  assert.equal(barrierBody.roughnessMap, textures.concreteRoughness);
+  assert.equal(barrierBody.roughness, 1);
+
+  const containerShell = materialOf((buildContainer(4, 2, 2, 0x4b5848, textures, false)).children[0]);
+  assert.equal(containerShell.roughnessMap, textures.paintRoughness);
+  assert.equal(containerShell.roughness, 1);
+
+  const drumBody = materialOf((buildFuelDrums(false)).children[0]);
+  assert.equal(drumBody.roughnessMap, textures.paintRoughness);
+  assert.equal(drumBody.roughness, 1);
+
+  resetPropMaterialCache();
+});
+
+test('repeated prop placements share template geometry', () => {
+  const template = buildFuelDrums(false);
+  const clone = template.clone();
+
+  assert.equal(clone.children.length, template.children.length);
+  for (let i = 0; i < template.children.length; i++) {
+    const source = template.children[i] as THREE.Mesh;
+    const copy = clone.children[i] as THREE.Mesh;
+    assert.equal(copy.geometry, source.geometry);
+    assert.equal(copy.material, source.material);
+  }
+});
