@@ -82,6 +82,7 @@ import {
 import type {
   GamePhase,
   GameSettings,
+  GraphicsQuality,
   HudSnapshot,
   LevelDefinition,
   MoveInput,
@@ -689,13 +690,20 @@ export class FpsEngine {
     }
   }
 
+  private detectDefaultGraphicsQuality(): GraphicsQuality {
+    if (typeof window === 'undefined') return DEFAULT_SETTINGS.graphicsQuality;
+    const narrowViewport = (this.mountEl.clientWidth || window.innerWidth) < 900;
+    const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    return narrowViewport || coarsePointer ? 'low' : DEFAULT_SETTINGS.graphicsQuality;
+  }
+
   private loadSettings(): void {
     if (typeof window === 'undefined') return;
     try {
       const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      const merged = normalizeSettings(parsed);
+      const merged = normalizeSettings(
+        raw ? JSON.parse(raw) : { ...DEFAULT_SETTINGS, graphicsQuality: this.detectDefaultGraphicsQuality() },
+      );
       this.settings = merged;
       this.baseFovDeg = merged.fov;
       this.autoMantleEnabled = merged.autoMantle;

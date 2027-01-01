@@ -22,6 +22,12 @@ test('low preset has mobile-optimized values (CoD Mobile tier 1)', () => {
   assert.equal(low.filmGrain, 0.0);
 });
 
+test('film grain stays subtle on cinematic tiers', () => {
+  assert.equal(GRAPHICS_PRESETS.medium.filmGrain, 0.03);
+  assert.equal(GRAPHICS_PRESETS.high.filmGrain, 0.045);
+  assert.equal(GRAPHICS_PRESETS.ultra.filmGrain, 0.06);
+});
+
 test('ultra preset has highest quality values', () => {
   const ultra = GRAPHICS_PRESETS.ultra;
   assert.equal(ultra.shadowMapSize, 2048);

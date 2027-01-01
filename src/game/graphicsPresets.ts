@@ -49,7 +49,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsQuality, GraphicsPresetCo
     mobileFovBoost: 3,
     lowHealthGradeStrength: 0.4,
     chromaticAberration: 0.3,
-    filmGrain: 0.15,
+    filmGrain: 0.03,
   },
   high: {
     shadowMapSize: 2048,
@@ -62,7 +62,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsQuality, GraphicsPresetCo
     mobileFovBoost: 0,
     lowHealthGradeStrength: 0.35,
     chromaticAberration: 0.5,
-    filmGrain: 0.25,
+    filmGrain: 0.045,
   },
   ultra: {
     shadowMapSize: 2048,
@@ -75,7 +75,7 @@ export const GRAPHICS_PRESETS: Readonly<Record<GraphicsQuality, GraphicsPresetCo
     mobileFovBoost: 0,
     lowHealthGradeStrength: 0.3,
     chromaticAberration: 0.6,
-    filmGrain: 0.3,
+    filmGrain: 0.06,
   },
 };
 
