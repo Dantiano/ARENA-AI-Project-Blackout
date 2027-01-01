@@ -5,7 +5,6 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FpsAudio } from './audio';
 import { PROVING_GROUND_LEVEL } from './levelData';
 import { PORT_SECTOR_LEVEL } from './levelDataMultiplayer';
@@ -277,7 +276,6 @@ export class FpsEngine {
   private nearMissSec = 0;
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;
-  private smaaPass: SMAAPass | null = null;
   private vignettePass: ShaderPass | null = null;
   private gradingPass: ShaderPass | null = null;
 
@@ -661,6 +659,9 @@ export class FpsEngine {
     }
     if (changed) {
       this.renderer.setPixelRatio(this.getTargetPixelRatio());
+      if (this.composer) {
+        this.composer.setPixelRatio(this.getTargetPixelRatio());
+      }
       this.dynResCooldownSec = 1.2;
     }
   }
@@ -1403,8 +1404,6 @@ export class FpsEngine {
         tDiffuse: { value: null as THREE.Texture | null },
         contrast: { value: 1.06 },
         saturation: { value: 1.04 },
-        liftR: { value: 0.0 },
-        gainR: { value: 1.0 },
         lowHealth: { value: 0.0 },
         grainAmount: { value: preset.filmGrain },
         caStrength: { value: preset.chromaticAberration },
@@ -1421,8 +1420,6 @@ export class FpsEngine {
         uniform sampler2D tDiffuse;
         uniform float contrast;
         uniform float saturation;
-        uniform float liftR;
-        uniform float gainR;
         uniform float lowHealth;
         uniform float grainAmount;
         uniform float caStrength;
@@ -1475,9 +1472,7 @@ export class FpsEngine {
     this.composer.addPass(this.gradingPass);
 
     // MSAA (samples: 4) on the composer target handles geometric AA.
-    // Stacking SMAA on top causes unnecessary blur — disabled intentionally.
-    // this.smaaPass = new SMAAPass();
-    // this.composer.addPass(this.smaaPass);
+    // SMAA is intentionally not stacked — it would blur textures on top of MSAA.
 
     const outputPass = new OutputPass();
     this.composer.addPass(outputPass);
@@ -2617,9 +2612,10 @@ export class FpsEngine {
       this.composer.setSize(width, height);
       this.composer.setPixelRatio(this.getTargetPixelRatio());
     }
-    if (this.bloomPass) {
-      this.bloomPass.resolution.set(width, height);
-    }
+    // NOTE: composer.setSize() already calls pass.setSize() on every pass,
+    // including UnrealBloomPass which recreates its mip render targets.
+    // Manually setting bloomPass.resolution here is redundant and potentially
+    // harmful (CSS px vs device px mismatch).
   }
 
   private syncBodyDataset(): void {
