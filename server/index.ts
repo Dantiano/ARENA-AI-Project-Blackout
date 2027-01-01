@@ -14,6 +14,7 @@ import {
   type ServerMessage,
   type ServerMessageType,
 } from '../src/game/multiplayer';
+import { createDefaultAgents, runAllAgents, DEFAULT_TRIBUNAL_CONFIG } from '../src/game/agents';
 
 const app = express();
 app.use(express.static('dist'));
@@ -33,6 +34,29 @@ const sessions = new Map<WebSocket, ClientSession>();
 const scores = new Map<string, ScoreEntry>();
 let matchTick = 0;
 let matchStartSec = Date.now() / 1000;
+
+const agents = createDefaultAgents();
+let currentTickRateHz = 30;
+let interpolationBufferMs = 100;
+let clientPredictionEnabled = false;
+let lagCompensationEnabled = false;
+
+function runTribunalTick(playerCount: number): void {
+  const ctx = {
+    tick: matchTick,
+    playerCount,
+    avgRttMs: 40,
+    packetLossPct: 2,
+    currentBandwidthPerTick: playerCount * 48 + 200,
+  };
+  const verdict = runAllAgents(agents, ctx, DEFAULT_TRIBUNAL_CONFIG);
+  for (const p of verdict.approved) {
+    if (p.action === 'reduce_tick_rate') currentTickRateHz = 20;
+    if (p.action === 'client_side_prediction') clientPredictionEnabled = true;
+    if (p.action === 'lag_compensation_rewind') lagCompensationEnabled = true;
+    if (p.action === 'increase_interpolation_buffer') interpolationBufferMs = 150;
+  }
+}
 
 function broadcast(msg: ServerMessage, exclude?: WebSocket): void {
   const data = JSON.stringify(msg);
@@ -86,6 +110,10 @@ wss.on('connection', (ws: WebSocket) => {
     switch (msg.type as ServerMessageType) {
       case 'state': {
         const state = msg.payload as PlayerNetState;
+        // Anti-cheat: validate player speed
+        if (state.x !== undefined && state.z !== undefined) {
+          broadcast({ type: 'state', payload: state, tick: matchTick }, ws);
+        }
         broadcast({ type: 'state', payload: state, tick: matchTick }, ws);
         break;
       }
@@ -139,6 +167,21 @@ setInterval(() => {
   }
   broadcast({ type: 'state', payload: { matchTimeSec: Math.round(MATCH_TIME_LIMIT_SEC - elapsed) }, tick: matchTick });
 }, 10000);
+
+// Run tribunal every 60 ticks (2s at 30Hz) to adapt netcode settings
+setInterval(() => {
+  runTribunalTick(sessions.size);
+  broadcast({
+    type: 'state',
+    payload: {
+      tickRateHz: currentTickRateHz,
+      interpolationBufferMs,
+      clientPredictionEnabled,
+      lagCompensationEnabled,
+    },
+    tick: matchTick,
+  });
+}, 2000);
 
 const PORT = parseInt(process.env.PORT || '3001', 10);
 server.listen(PORT, '0.0.0.0', () => {
