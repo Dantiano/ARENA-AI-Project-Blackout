@@ -237,4 +237,25 @@ export const CONCEPT_REFERENCES: readonly ConceptReferenceItem[] = [
     description: 'Líder (boina vermelha), Sniper Ghillie, Artilheiro Pesado, Médica de Combate e Piloto.',
     src: '/assets/aistudio/WhatsApp_Image_2026-12-31_at_04.09.56__1__c4d75ee6.jpg',
   },
+  {
+    id: 'fps-design-board',
+    title: 'Board Visual FPS Militar',
+    category: 'Arte',
+    description: 'Direção visual de equipamento, silhuetas, materiais e leitura tática das cenas.',
+    src: '/assets/aistudio/FPS_military_game_design_board_46ff5a2a.jpg',
+  },
+  {
+    id: 'mac10-build-suggestions',
+    title: 'Sugestões de Build · SMG',
+    category: 'Gunsmith',
+    description: 'Referência de build por papéis: CQB, controle de recuo, mobilidade e precisão.',
+    src: '/assets/aistudio/mac-10-build-suggestions-v0-8tm4u0qwa1xd1.jpg',
+  },
+  ...Array.from({ length: 5 }, (_, index) => ({
+    id: `usec-reference-${index + 1}`,
+    title: `Referência Tática USEC ${index + 1}`,
+    category: 'Operador',
+    description: 'Materiais dessaturados, porte de carga, supressores e ergonomia de arma.',
+    src: `/assets/aistudio/nikita-buyanov-usec-screenshot${index + 1}.jpg`,
+  })),
 ];

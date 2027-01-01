@@ -68,8 +68,8 @@ test('normalizeSettings preserves valid user values across platforms', () => {
   assert.equal(custom.touchAutoSprint, false);
 });
 
-test('concept reference gallery includes all 5 attached asset paths', () => {
-  assert.equal(CONCEPT_REFERENCES.length, 5);
+test('concept reference gallery includes the attached art and build references', () => {
+  assert.equal(CONCEPT_REFERENCES.length, 12);
   for (const ref of CONCEPT_REFERENCES) {
     assert.ok(ref.src.startsWith('/assets/aistudio/'));
     assert.ok(ref.title.length > 0);
