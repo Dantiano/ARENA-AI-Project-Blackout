@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeTtkTable, isTtkBalanced } from './ttk';
 
-test('TTK table computes for 5 weapons at 4 distances', () => {
+test('TTK table computes for all 10 weapons at 4 distances', () => {
   const table = computeTtkTable();
   assert.equal(table.length, 4);
   for (const row of table) {
-    assert.equal(row.rows.length, 5);
+    assert.equal(row.rows.length, 10);
     for (const w of row.rows) {
       assert.ok(w.shotsToKill >= 1);
       assert.ok(w.timeToKillSec >= 0);

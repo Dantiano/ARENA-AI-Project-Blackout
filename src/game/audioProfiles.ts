@@ -151,6 +151,121 @@ export function getShotProfile(weaponId: WeaponId): ShotAudioProfile {
     };
   }
 
+  if (weaponId === 'akr-74') {
+    return {
+      crackHighpassHz: 2400,
+      crackGain: 0.38,
+      crackDurationSec: 0.04,
+      blastBandpassHz: 1120,
+      blastQ: 0.66,
+      blastGain: 0.48,
+      blastDurationSec: 0.17,
+      thumpStartHz: 160,
+      thumpEndHz: 34,
+      thumpGain: 0.5,
+      thumpDurationSec: 0.13,
+      boltDelaySec: 0.05,
+      boltFreqHz: 1800,
+      boltGain: 0.12,
+      casingDelaySec: 0.34,
+      casingFreqHz: 4400,
+      casingGain: 0.034,
+      reverbSend: 0.44,
+    };
+  }
+
+  if (weaponId === 'vector-9') {
+    return {
+      crackHighpassHz: 3600,
+      crackGain: 0.22,
+      crackDurationSec: 0.02,
+      blastBandpassHz: 1750,
+      blastQ: 0.95,
+      blastGain: 0.26,
+      blastDurationSec: 0.088,
+      thumpStartHz: 155,
+      thumpEndHz: 55,
+      thumpGain: 0.28,
+      thumpDurationSec: 0.07,
+      boltDelaySec: 0.03,
+      boltFreqHz: 2600,
+      boltGain: 0.1,
+      casingDelaySec: 0.26,
+      casingFreqHz: 5600,
+      casingGain: 0.024,
+      reverbSend: 0.2,
+    };
+  }
+
+  if (weaponId === 'breach-12') {
+    return {
+      crackHighpassHz: 1500,
+      crackGain: 0.4,
+      crackDurationSec: 0.045,
+      blastBandpassHz: 640,
+      blastQ: 0.52,
+      blastGain: 0.58,
+      blastDurationSec: 0.21,
+      thumpStartHz: 130,
+      thumpEndHz: 26,
+      thumpGain: 0.6,
+      thumpDurationSec: 0.17,
+      boltDelaySec: 0.22,
+      boltFreqHz: 1050,
+      boltGain: 0.17,
+      casingDelaySec: 0.44,
+      casingFreqHz: 3000,
+      casingGain: 0.038,
+      reverbSend: 0.46,
+    };
+  }
+
+  if (weaponId === 'longbow-dmr') {
+    return {
+      crackHighpassHz: 2500,
+      crackGain: 0.42,
+      crackDurationSec: 0.05,
+      blastBandpassHz: 860,
+      blastQ: 0.58,
+      blastGain: 0.5,
+      blastDurationSec: 0.26,
+      thumpStartHz: 175,
+      thumpEndHz: 30,
+      thumpGain: 0.56,
+      thumpDurationSec: 0.2,
+      boltDelaySec: 0.38,
+      boltFreqHz: 1350,
+      boltGain: 0.15,
+      casingDelaySec: 0.56,
+      casingFreqHz: 3800,
+      casingGain: 0.032,
+      reverbSend: 0.54,
+    };
+  }
+
+  if (weaponId === 'judge-357') {
+    return {
+      crackHighpassHz: 2050,
+      crackGain: 0.4,
+      crackDurationSec: 0.036,
+      blastBandpassHz: 940,
+      blastQ: 0.72,
+      blastGain: 0.5,
+      blastDurationSec: 0.19,
+      thumpStartHz: 145,
+      thumpEndHz: 36,
+      thumpGain: 0.52,
+      thumpDurationSec: 0.14,
+      boltDelaySec: 0.14,
+      boltFreqHz: 1250,
+      boltGain: 0.2,
+      casingDelaySec: 0.4,
+      casingFreqHz: 4200,
+      casingGain: 0.03,
+      reverbSend: 0.4,
+    };
+  }
+
   // CORP-9 9mm tactical pistol
   return {
     crackHighpassHz: 2200,

@@ -7,7 +7,12 @@ export type WeaponId =
   | 'mk18-blackout'
   | 'mp5-tactical'
   | 'm870-breacher'
-  | 'l96-ghost';
+  | 'l96-ghost'
+  | 'akr-74'
+  | 'vector-9'
+  | 'breach-12'
+  | 'longbow-dmr'
+  | 'judge-357';
 
 export type CrosshairColor = 'white' | 'amber' | 'green' | 'cyan';
 
@@ -113,7 +118,7 @@ export interface WeaponSpec {
   shortName: string;
   role: string;
   caliber: string;
-  slot: 1 | 2 | 3 | 4 | 5;
+  slot: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   fireMode: FireMode;
   pellets?: number;
   damage: number;
@@ -205,7 +210,7 @@ export interface MoveInput {
 
 export interface WeaponSummary {
   id: WeaponId;
-  slot: 1 | 2 | 3 | 4 | 5;
+  slot: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   shortName: string;
   name: string;
   role: string;
