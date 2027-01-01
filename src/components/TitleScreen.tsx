@@ -1,8 +1,9 @@
 interface TitleScreenProps {
   onStart: () => void;
+  onMultiplayer?: () => void;
 }
 
-export function TitleScreen({ onStart }: TitleScreenProps) {
+export function TitleScreen({ onStart, onMultiplayer }: TitleScreenProps) {
   return (
     <div
       className="fixed inset-0 z-20 flex flex-col justify-between pointer-events-none"
@@ -68,6 +69,21 @@ export function TitleScreen({ onStart }: TitleScreenProps) {
           >
             Iniciar
           </button>
+          {onMultiplayer && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onMultiplayer();
+              }}
+              className="ml-3 inline-flex items-center justify-center gap-3 px-8 py-3.5 text-sm font-semibold tracking-wider uppercase text-[#e0e5ea] bg-[rgba(255,255,255,0.08)] border border-[rgba(255,255,255,0.2)] hover:bg-[rgba(255,255,255,0.14)] active:bg-[rgba(255,255,255,0.2)] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c273]"
+              style={{
+                clipPath: 'polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))',
+              }}
+            >
+              Multiplayer
+            </button>
+          )}
         </div>
       </div>
 

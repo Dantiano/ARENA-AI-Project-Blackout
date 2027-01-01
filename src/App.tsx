@@ -58,6 +58,17 @@ export default function App() {
   }, []);
 
   const handleStart = useCallback(() => engineRef.current?.startGame(), []);
+  const handleMultiplayer = useCallback(() => {
+    engineRef.current?.startGame();
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${proto}//${window.location.hostname}:3001`;
+    try {
+      const ws = new WebSocket(wsUrl);
+      (window as unknown as Record<string, unknown>).__multiplayerWs = ws;
+    } catch {
+      // Multiplayer server not running — fall back to solo
+    }
+  }, []);
   const handlePause = useCallback(() => engineRef.current?.pauseGame(), []);
   const handleResume = useCallback(() => engineRef.current?.resumeGame(), []);
   const handleRestart = useCallback(() => engineRef.current?.restartGame(), []);
@@ -130,7 +141,7 @@ export default function App() {
         </div>
       )}
 
-      {hud?.phase === 'title' && <TitleScreen onStart={handleStart} />}
+      {hud?.phase === 'title' && <TitleScreen onStart={handleStart} onMultiplayer={handleMultiplayer} />}
 
       {hud?.phase === 'playing' && (
         <>
