@@ -9,7 +9,7 @@ import { PauseModal } from './components/PauseModal';
 import { TitleScreen } from './components/TitleScreen';
 import { GunsmithScreen } from './components/GunsmithScreen';
 import { TouchControls } from './components/TouchControls';
-import { FpsEngine } from './game/FpsEngine';
+import type { FpsEngine } from './game/FpsEngine';
 import { PROVING_GROUND_LEVEL } from './game/levelData';
 import { PORT_SECTOR_LEVEL } from './game/levelDataMultiplayer';
 import type { GameSettings, HudSnapshot, WeaponId } from './game/types';
@@ -33,19 +33,26 @@ export default function App() {
     const mountEl = mountRef.current;
     if (!mountEl) return;
 
-    const params = new URLSearchParams(window.location.search);
-    const autostart = params.get('autostart') === '1';
+    let cancelled = false;
+    let loadedEngine: FpsEngine | null = null;
 
-    const engine = new FpsEngine(
-      mountEl,
-      {
-        onHudUpdate: (snapshot) => setHud(snapshot),
-        onContextLost: () => setContextLost(true),
-        onContextRestored: () => setContextLost(false),
-      },
-      autostart,
-    );
-    engineRef.current = engine;
+    void (async () => {
+      const { FpsEngine } = await import('./game/FpsEngine');
+      if (cancelled || mountEl !== mountRef.current) return;
+
+      const params = new URLSearchParams(window.location.search);
+      const autostart = params.get('autostart') === '1';
+      loadedEngine = new FpsEngine(
+        mountEl,
+        {
+          onHudUpdate: (snapshot) => setHud(snapshot),
+          onContextLost: () => setContextLost(true),
+          onContextRestored: () => setContextLost(false),
+        },
+        autostart,
+      );
+      engineRef.current = loadedEngine;
+    })();
 
     const onResize = () => {
       if (window.innerWidth < 900) {
@@ -55,8 +62,9 @@ export default function App() {
     window.addEventListener('resize', onResize);
 
     return () => {
+      cancelled = true;
       window.removeEventListener('resize', onResize);
-      engine.dispose();
+      loadedEngine?.dispose();
       engineRef.current = null;
     };
   }, []);
