@@ -68,10 +68,14 @@ import { resolveLifecycleActions, type WebviewLifecycleEvent, type WebviewLifecy
 import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_STORAGE_KEY } from './settings';
 import { getPreset } from './graphicsPresets';
 import {
+  cancelMelee,
   createMeleeRuntime,
   getMeleePose,
   isMeleeStrikeWindow,
   MELEE_ATTACK,
+  MELEE_HIT_STOP_SEC,
+  isMeleeBackstabImpact,
+  resolveMeleeDamage,
   startMelee,
   stepMelee,
   type MeleeRuntime,
@@ -288,6 +292,7 @@ export class FpsEngine {
   private nearMissSec = 0;
   private readonly meleeState: MeleeRuntime = createMeleeRuntime();
   private meleeJustPressed = false;
+  private hitStopTimerSec = 0;
   private readonly loadoutModifiers = new Map<WeaponId, AttachmentModifiers>();
   private knifeModel: THREE.Group | null = null;
   private composer: EffectComposer | null = null;
@@ -758,6 +763,7 @@ export class FpsEngine {
 
   selectWeapon(weaponId: WeaponId): void {
     if (this.activeWeaponId === weaponId) return;
+    cancelMelee(this.meleeState);
     this.audio.cancelReloadSequence();
     this.lastWeaponId = this.activeWeaponId;
     this.activeWeaponId = switchWeapon(
@@ -1992,7 +1998,11 @@ export class FpsEngine {
       if (startMelee(this.meleeState)) this.audio.playKnifeSwing();
     }
     this.meleeJustPressed = false;
-    stepMelee(this.meleeState, dt);
+    if (this.hitStopTimerSec > 0) {
+      this.hitStopTimerSec = Math.max(0, this.hitStopTimerSec - dt);
+    } else {
+      stepMelee(this.meleeState, dt);
+    }
     if (isMeleeStrikeWindow(this.meleeState)) this.handleMeleeStrike();
 
     // Firing (Mouse Left, Touch Fire, Gamepad RT)
@@ -2343,8 +2353,14 @@ export class FpsEngine {
       const target = this.targetRuntimes.find((item) => item.id === targetHit.boxId);
       if (target) {
         const isHeadshot = targetHit.point.y >= target.collider.minY + 1.38;
-        const hitResult = applyHitToTarget(target, MELEE_ATTACK.damage, isHeadshot);
+        const normalDotRay =
+          targetHit.normal.x * direction.x +
+          targetHit.normal.y * direction.y +
+          targetHit.normal.z * direction.z;
+        const isBackstab = isMeleeBackstabImpact(normalDotRay);
+        const hitResult = applyHitToTarget(target, resolveMeleeDamage(isBackstab), isHeadshot);
         this.meleeState.strikeConsumed = true;
+        this.hitStopTimerSec = MELEE_HIT_STOP_SEC;
         this.hitMarkerTimer = hitResult.eliminated ? 0.28 : 0.16;
         this.hitMarkerKill = hitResult.eliminated;
         if (hitResult.eliminated) this.targetsCleared += 1;

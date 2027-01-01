@@ -5,6 +5,22 @@ export const MELEE_ATTACK = {
   rangeMeters: 2.1,
 } as const;
 
+export const MELEE_BACKSTAB_DAMAGE = 150;
+export const MELEE_HIT_STOP_SEC = 0.07;
+
+/**
+ * A strike is a backstab when the impact lands on a face pointing away from the
+ * attacker (dot of surface normal and ray direction > 0.5 — the shot exits the
+ * far side of the target instead of facing it).
+ */
+export function isMeleeBackstabImpact(normalDotRayDirection: number): boolean {
+  return normalDotRayDirection > 0.5;
+}
+
+export function resolveMeleeDamage(isBackstab: boolean): number {
+  return isBackstab ? MELEE_BACKSTAB_DAMAGE : MELEE_ATTACK.damage;
+}
+
 export interface MeleeRuntime {
   timerSec: number;
   cooldownTimerSec: number;
@@ -30,6 +46,15 @@ export function startMelee(runtime: MeleeRuntime): boolean {
   runtime.cooldownTimerSec = MELEE_ATTACK.cooldownSec;
   runtime.strikeConsumed = false;
   return true;
+}
+
+/**
+ * Explicit cancel rule (weapon switch): the swing animation stops immediately,
+ * but the cooldown stays active so cancels can never become a faster attack.
+ */
+export function cancelMelee(runtime: MeleeRuntime): void {
+  runtime.timerSec = 0;
+  runtime.strikeConsumed = true;
 }
 
 export function stepMelee(runtime: MeleeRuntime, dt: number): { finished: boolean } {
