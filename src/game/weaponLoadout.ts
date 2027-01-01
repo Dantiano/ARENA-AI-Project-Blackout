@@ -83,7 +83,12 @@ export const ATTACHMENT_SLOT_ORDER: readonly AttachmentSlot[] = [
   'rearGrip',
 ];
 
+const VALID_ATTACHMENT_SLOTS = new Set<string>(ATTACHMENT_SLOT_ORDER);
+const VALID_ATTACHMENT_IDS = new Set(ATTACHMENT_CATALOG.map((attachment) => attachment.id));
+
 export type Loadout = Partial<Record<AttachmentSlot, string>>;
+
+export const LOADOUT_STORAGE_KEY = 'arena_ai_loadouts_v1';
 
 export function computeModifiers(loadout: Loadout): AttachmentModifiers {
   const result = { ...NO_MODIFIERS };
@@ -126,12 +131,51 @@ export function previewStats(
   };
 }
 
+function sanitizeLoadout(value: unknown): Loadout | null {
+  if (!value || typeof value !== 'object') return null;
+  const source = value as Record<string, unknown>;
+  const result: Loadout = {};
+  for (const [slot, attachmentId] of Object.entries(source)) {
+    if (!VALID_ATTACHMENT_SLOTS.has(slot)) continue;
+    if (typeof attachmentId !== 'string' || !VALID_ATTACHMENT_IDS.has(attachmentId)) continue;
+    result[slot as AttachmentSlot] = attachmentId;
+  }
+  return Object.keys(result).length > 0 ? result : null;
+}
+
+function loadPersistedLoadouts(): Partial<Record<WeaponId, Loadout>> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(LOADOUT_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const result: Partial<Record<WeaponId, Loadout>> = {};
+    for (const [weaponId, loadout] of Object.entries(parsed)) {
+      const clean = sanitizeLoadout(loadout);
+      if (clean) result[weaponId as WeaponId] = clean;
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function persistLoadouts(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LOADOUT_STORAGE_KEY, JSON.stringify(LOADOUT_STORAGE));
+  } catch {
+    // Ignore restricted storage while keeping the runtime loadout active.
+  }
+}
+
 export function loadoutForWeapon(weaponId: WeaponId): Loadout {
   return LOADOUT_STORAGE[weaponId] ?? {};
 }
 
-const LOADOUT_STORAGE: Partial<Record<WeaponId, Loadout>> = {};
+const LOADOUT_STORAGE = loadPersistedLoadouts();
 
 export function saveLoadout(weaponId: WeaponId, loadout: Loadout): void {
   LOADOUT_STORAGE[weaponId] = { ...loadout };
+  persistLoadouts();
 }

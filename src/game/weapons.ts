@@ -1,4 +1,5 @@
 import type { TargetRuntime, TargetSpec, WeaponId, WeaponInstanceState, WeaponSpec, WeaponSummary } from './types';
+import { NO_MODIFIERS, type AttachmentModifiers } from './weaponLoadout';
 
 /**
  * FASE 02-ready declarative weapon registry.
@@ -164,9 +165,14 @@ export interface WeaponStepResult {
   reloadFinished: boolean;
 }
 
-export function stepWeapon(state: WeaponInstanceState, dt: number): WeaponStepResult {
+export function stepWeapon(
+  state: WeaponInstanceState,
+  dt: number,
+  modifiers: AttachmentModifiers = NO_MODIFIERS,
+): WeaponStepResult {
   const spec = WEAPON_SPECS[state.id];
   const safeDt = Math.max(0, dt);
+  const reloadTimeSec = getReloadTimeSec(state.id, modifiers);
 
   state.cooldownTimer = Math.max(0, state.cooldownTimer - safeDt);
   state.equipTimer = Math.max(0, state.equipTimer - safeDt);
@@ -186,13 +192,21 @@ export function stepWeapon(state: WeaponInstanceState, dt: number): WeaponStepRe
   return { reloadFinished: false };
 }
 
-export function startReload(state: WeaponInstanceState): boolean {
+export function getReloadTimeSec(weaponId: WeaponId, modifiers: AttachmentModifiers = NO_MODIFIERS): number {
+  const safeMobility = Math.max(0.1, modifiers.mobilityMul);
+  return WEAPON_SPECS[weaponId].reloadTimeSec / safeMobility;
+}
+
+export function startReload(
+  state: WeaponInstanceState,
+  modifiers: AttachmentModifiers = NO_MODIFIERS,
+): boolean {
   const spec = WEAPON_SPECS[state.id];
   if (state.reloadTimer > 0) return false;
   if (state.equipTimer > 0) return false;
   if (state.ammoInMag >= spec.magazineSize) return false;
   if (state.reserveAmmo <= 0) return false;
-  state.reloadTimer = spec.reloadTimeSec;
+  state.reloadTimer = getReloadTimeSec(state.id, modifiers);
   return true;
 }
 
@@ -220,6 +234,7 @@ export function tryFireWeapon(
   triggerJustPressed: boolean,
   aiming: boolean,
   rng: () => number = Math.random,
+  modifiers: AttachmentModifiers = NO_MODIFIERS,
 ): FireResult {
   const spec = WEAPON_SPECS[state.id];
   if (spec.fireMode === 'auto' ? !(triggerHeld || triggerJustPressed) : !triggerJustPressed) {
@@ -231,21 +246,21 @@ export function tryFireWeapon(
   if (state.ammoInMag <= 0) return { fired: false, reason: 'empty' };
 
   state.ammoInMag -= 1;
-  state.cooldownTimer = 60 / spec.fireRateRpm;
+  state.cooldownTimer = 60 / (spec.fireRateRpm * Math.max(0.1, modifiers.fireRateMul));
 
-  const baseSpread = aiming ? spec.spreadAdsDeg : spec.spreadHipDeg;
+  const baseSpread = (aiming ? spec.spreadAdsDeg : spec.spreadHipDeg) * Math.max(0.1, modifiers.accuracyMul);
   const spreadDeg = baseSpread + state.recoilBloom * (aiming ? 0.5 : 1.15);
   state.recoilBloom = Math.min(2.4, state.recoilBloom + 0.42);
 
   const yawSign = rng() * 2 - 1;
-  const recoilPitchRad = (spec.recoilPitchDeg * Math.PI) / 180;
-  const recoilYawRad = (spec.recoilYawDeg * yawSign * Math.PI) / 180;
+  const recoilPitchRad = (spec.recoilPitchDeg * Math.PI) / (180 * Math.max(0.1, modifiers.controlMul));
+  const recoilYawRad = (spec.recoilYawDeg * yawSign * Math.PI) / (180 * Math.max(0.1, modifiers.controlMul));
 
   return {
     fired: true,
-    damage: spec.damage,
+    damage: spec.damage * modifiers.damageMul,
     pellets: spec.pellets ?? 1,
-    range: spec.rangeMeters,
+    range: spec.rangeMeters * modifiers.rangeMul,
     spreadDeg,
     recoilPitchRad,
     recoilYawRad,
@@ -256,13 +271,14 @@ export function switchWeapon(
   inventory: Record<WeaponId, WeaponInstanceState>,
   currentId: WeaponId,
   nextId: WeaponId,
+  modifiers: AttachmentModifiers = NO_MODIFIERS,
 ): WeaponId {
   if (currentId === nextId) return currentId;
   // Cancel any unfinished reload on the stowed weapon
   inventory[currentId].reloadTimer = 0;
   inventory[currentId].recoilBloom = 0;
   const next = inventory[nextId];
-  next.equipTimer = WEAPON_SPECS[nextId].equipTimeSec;
+  next.equipTimer = WEAPON_SPECS[nextId].equipTimeSec / Math.max(0.1, modifiers.mobilityMul);
   next.recoilBloom = 0;
   return nextId;
 }

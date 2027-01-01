@@ -13,6 +13,7 @@ import {
   WEAPON_SPECS,
 } from './weapons';
 import { PROVING_GROUND_LEVEL } from './levelData';
+import { NO_MODIFIERS } from './weaponLoadout';
 
 test('weapon inventory initializes full mags and reserve ammo', () => {
   const inv = createWeaponInventory();
@@ -121,6 +122,36 @@ test('M870 shotgun fires 7 pellets per trigger pull and L96 sniper uses tight sc
   assert.equal(snRes.pellets, 1);
   assert.ok(WEAPON_SPECS['l96-ghost'].damage >= 100);
   assert.ok(WEAPON_SPECS['l96-ghost'].adsFov <= 30);
+});
+
+test('loadout modifiers change combat stats in the weapon runtime', () => {
+  const mods = {
+    ...NO_MODIFIERS,
+    damageMul: 1.1,
+    accuracyMul: 0.8,
+    fireRateMul: 1.25,
+    controlMul: 1.2,
+    rangeMul: 1.1,
+    mobilityMul: 1.2,
+  };
+  const inv = createWeaponInventory();
+  const rifle = inv['mk18-blackout'];
+  const base = tryFireWeapon(inv['mk18-blackout'], true, true, false, () => 0.5);
+  assert.ok(base.fired);
+  stepWeapon(rifle, 10);
+  const modified = tryFireWeapon(rifle, true, true, false, () => 0.5, mods);
+  assert.ok(modified.fired);
+  assert.ok(modified.damage > base.damage);
+  assert.ok(modified.range > base.range);
+  if ('spreadDeg' in base && 'spreadDeg' in modified) {
+    assert.ok(modified.spreadDeg < base.spreadDeg);
+  }
+  assert.ok(rifle.cooldownTimer < 60 / WEAPON_SPECS['mk18-blackout'].fireRateRpm);
+
+  const reload = createWeaponInventory()['mk18-blackout'];
+  reload.ammoInMag = 0;
+  assert.ok(startReload(reload, mods));
+  assert.ok(reload.reloadTimer < WEAPON_SPECS['mk18-blackout'].reloadTimeSec);
 });
 
 test('reload cancel: canceling mid-reload preserves current ammo without refill', () => {

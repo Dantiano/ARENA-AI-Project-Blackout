@@ -167,7 +167,10 @@ export default function App() {
       {gunsmithWeapon && (
         <GunsmithScreen
           weaponId={gunsmithWeapon}
-          onConfirm={() => handleCloseGunsmith()}
+          onConfirm={(weaponId, loadout) => {
+            engineRef.current?.applyLoadout(weaponId, loadout);
+            handleCloseGunsmith();
+          }}
           onBack={() => handleCloseGunsmith()}
         />
       )}

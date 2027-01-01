@@ -65,6 +65,13 @@ import { createProceduralTextures, createStencilSignTexture, type ProceduralText
 import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_STORAGE_KEY } from './settings';
 import { getPreset } from './graphicsPresets';
 import {
+  computeModifiers,
+  loadoutForWeapon,
+  NO_MODIFIERS,
+  type AttachmentModifiers,
+  type Loadout,
+} from './weaponLoadout';
+import {
   COMBAT_ENEMY_SPECS,
   applyDamageToEnemy,
   createEnemies,
@@ -90,6 +97,7 @@ import {
   createWeaponInventory,
   startReload,
   stepTargets,
+  getReloadTimeSec,
   stepWeapon,
   summarizeWeapon,
   switchWeapon,
@@ -274,6 +282,7 @@ export class FpsEngine {
   private playerDead = false;
   private playerDeathTimerSec = 0;
   private nearMissSec = 0;
+  private readonly loadoutModifiers = new Map<WeaponId, AttachmentModifiers>();
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;
   private vignettePass: ShaderPass | null = null;
@@ -288,6 +297,7 @@ export class FpsEngine {
 
     this.player = createInitialPlayerState(this.level.spawn);
     this.inventory = createWeaponInventory();
+    this.refreshLoadoutModifiers();
     this.targetRuntimes = createTargetRuntimes(this.level.targets);
     this.enemies = [];
 
@@ -707,11 +717,31 @@ export class FpsEngine {
     }
   }
 
+  applyLoadout(weaponId: WeaponId, loadout: Loadout): void {
+    this.loadoutModifiers.set(weaponId, computeModifiers(loadout));
+    this.emitHud(true);
+  }
+
+  private refreshLoadoutModifiers(): void {
+    for (const weaponId of WEAPON_ORDER) {
+      this.loadoutModifiers.set(weaponId, computeModifiers(loadoutForWeapon(weaponId)));
+    }
+  }
+
+  private getLoadoutModifiers(weaponId: WeaponId): AttachmentModifiers {
+    return this.loadoutModifiers.get(weaponId) ?? NO_MODIFIERS;
+  }
+
   selectWeapon(weaponId: WeaponId): void {
     if (this.activeWeaponId === weaponId) return;
     this.audio.cancelReloadSequence();
     this.lastWeaponId = this.activeWeaponId;
-    this.activeWeaponId = switchWeapon(this.inventory, this.activeWeaponId, weaponId);
+    this.activeWeaponId = switchWeapon(
+      this.inventory,
+      this.activeWeaponId,
+      weaponId,
+      this.getLoadoutModifiers(weaponId),
+    );
     this.adsToggle = false;
     this.updateActiveViewmodelVisibility();
     this.audio.playSwitch();
@@ -728,11 +758,12 @@ export class FpsEngine {
   triggerReload(): void {
     if (this.phase !== 'playing') return;
     const w = this.inventory[this.activeWeaponId];
-    if (startReload(w)) {
+    const loadoutMods = this.getLoadoutModifiers(this.activeWeaponId);
+    if (startReload(w, loadoutMods)) {
       this.adsToggle = false;
       this.audio.playReloadSequence(
         this.activeWeaponId,
-        WEAPON_SPECS[this.activeWeaponId].reloadTimeSec,
+        getReloadTimeSec(this.activeWeaponId, loadoutMods),
       );
       this.emitHud(true);
     }
@@ -1737,7 +1768,8 @@ export class FpsEngine {
 
     const weapon = this.inventory[this.activeWeaponId];
     const spec = WEAPON_SPECS[this.activeWeaponId];
-    const stepW = stepWeapon(weapon, dt);
+    const loadoutMods = this.getLoadoutModifiers(this.activeWeaponId);
+    const stepW = stepWeapon(weapon, dt, loadoutMods);
     if (stepW.reloadFinished) {
       this.audio.playReloadComplete();
     }
@@ -1795,7 +1827,7 @@ export class FpsEngine {
     this.proneJustPressed = false;
     this.diveJustPressed = false;
 
-    const moveSpeedMult = aiming ? spec.moveSpeedMult * 0.62 : spec.moveSpeedMult;
+    const moveSpeedMult = (aiming ? spec.moveSpeedMult * 0.62 : spec.moveSpeedMult) * Math.max(0.1, loadoutMods.mobilityMul);
     const stepP = stepPlayer(
       this.player,
       moveInput,
@@ -1907,7 +1939,7 @@ export class FpsEngine {
       cancelReload(weapon);
       this.audio.cancelReloadSequence();
     }
-    const fireRes = tryFireWeapon(weapon, triggerHeld, fireJust, aiming);
+    const fireRes = tryFireWeapon(weapon, triggerHeld, fireJust, aiming, undefined, loadoutMods);
     this.fireJustPressed = false;
 
     if (fireRes.fired) {
@@ -1933,8 +1965,8 @@ export class FpsEngine {
       weapon.cooldownTimer = 0.28;
       this.audio.playEmptyClick();
       // Auto-reload if reserve ammo exists
-      if (weapon.reserveAmmo > 0 && startReload(weapon)) {
-        this.audio.playReloadSequence(this.activeWeaponId, spec.reloadTimeSec);
+      if (weapon.reserveAmmo > 0 && startReload(weapon, loadoutMods)) {
+        this.audio.playReloadSequence(this.activeWeaponId, getReloadTimeSec(this.activeWeaponId, loadoutMods));
       }
     }
 
@@ -2679,7 +2711,7 @@ export class FpsEngine {
       activeWeapon: summarizeWeapon(wState),
       weapons: WEAPON_ORDER.map((id) => summarizeWeapon(this.inventory[id])),
       aiming,
-      spreadFactor: aiming ? 0.45 : Math.min(2.2, 0.9 + wState.recoilBloom * 0.55 + (speedMs > 1.2 ? 0.35 : 0)),
+      spreadFactor: aiming ? 0.45 * Math.max(0.1, this.getLoadoutModifiers(this.activeWeaponId).accuracyMul) : Math.min(2.2, (0.9 + wState.recoilBloom * 0.55 + (speedMs > 1.2 ? 0.35 : 0)) * Math.max(0.1, this.getLoadoutModifiers(this.activeWeaponId).accuracyMul)),
       shotsFired: this.shotsFired,
       shotsHit: this.shotsHit,
       targetsCleared: this.targetsCleared,
