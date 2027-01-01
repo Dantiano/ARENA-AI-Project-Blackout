@@ -1,3 +1,5 @@
+import type { DeviceCapabilityReport } from '../platform/deviceCapabilities';
+
 export type GamePhase = 'title' | 'playing' | 'paused';
 
 export type WeaponId =
@@ -267,6 +269,7 @@ export interface HudSnapshot {
   triangles: number;
   sectorName: string;
   isSoftwareGl: boolean;
+  platform: DeviceCapabilityReport;
 }
 
 export interface MinimapStaticGeometry {

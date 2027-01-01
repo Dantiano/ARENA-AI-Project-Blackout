@@ -63,6 +63,7 @@ import {
   type GamepadSample,
 } from './gamepad';
 import { createProceduralTextures, createStencilSignTexture, type ProceduralTextureSet } from './textures';
+import { createDeviceCapabilityReport, type DeviceCapabilityReport } from '../platform/deviceCapabilities';
 import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_STORAGE_KEY } from './settings';
 import { getPreset } from './graphicsPresets';
 import {
@@ -148,22 +149,12 @@ export interface FpsEngineCallbacks {
   onContextLost?: () => void;
 }
 
-function detectSoftwareGl(): boolean {
-  const probeCanvas = document.createElement('canvas');
-  const gl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
-  if (!gl) return true;
-  const ext = gl.getExtension('WEBGL_debug_renderer_info');
-  const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-  const gpu = String(gl.getParameter(param) || '');
-  gl.getExtension('WEBGL_lose_context')?.loseContext();
-  return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-}
-
 export class FpsEngine {
   private readonly mountEl: HTMLElement;
   private readonly callbacks: FpsEngineCallbacks;
   private readonly level: LevelDefinition;
   private readonly isSoftwareGl: boolean;
+  private readonly platformCapabilities: DeviceCapabilityReport;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
@@ -305,7 +296,8 @@ export class FpsEngine {
   constructor(mountEl: HTMLElement, callbacks: FpsEngineCallbacks, autostart = false) {
     this.mountEl = mountEl;
     this.callbacks = callbacks;
-    this.isSoftwareGl = detectSoftwareGl();
+    this.platformCapabilities = createDeviceCapabilityReport();
+    this.isSoftwareGl = this.platformCapabilities.softwareRenderer;
     const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
     this.level = params.get('map') === 'porto' ? PORT_SECTOR_LEVEL : PROVING_GROUND_LEVEL;
 
@@ -2835,6 +2827,7 @@ export class FpsEngine {
       triangles: this.lastTotalTriangles,
       sectorName: this.level.name,
       isSoftwareGl: this.isSoftwareGl,
+      platform: this.platformCapabilities,
     });
   }
 }

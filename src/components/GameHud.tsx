@@ -300,6 +300,10 @@ export function GameHud({
               <span>{hud.fps} FPS</span>
               <span aria-hidden="true">·</span>
               <span>{hud.drawCalls} DC</span>
+              <span aria-hidden="true">·</span>
+              <span title={`${hud.platform.renderer} — ${hud.platform.vendor}`}>
+                {hud.platform.webgl2Supported ? 'WebGL2' : hud.platform.webgl1Supported ? 'WebGL1' : 'sem WebGL'} · {hud.platform.capability}
+              </span>
             </div>
           )}
         </div>
