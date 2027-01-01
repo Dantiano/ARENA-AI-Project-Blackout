@@ -15,9 +15,9 @@ test('low preset has mobile-optimized values (CoD Mobile tier 1)', () => {
   const low = GRAPHICS_PRESETS.low;
   assert.equal(low.shadowMapSize, 1024);
   assert.equal(low.bloomMips, 4);
-  assert.equal(low.maxPixelRatio, 1.0);
-  assert.equal(low.resolutionScale, 0.65);
-  assert.equal(low.mobileFovBoost, 11);
+  assert.equal(low.maxPixelRatio, 1.5);
+  assert.equal(low.resolutionScale, 0.9);
+  assert.equal(low.mobileFovBoost, 6);
   assert.equal(low.chromaticAberration, 0.0);
   assert.equal(low.filmGrain, 0.0);
 });

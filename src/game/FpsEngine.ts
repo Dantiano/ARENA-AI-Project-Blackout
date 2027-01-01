@@ -326,7 +326,9 @@ export class FpsEngine {
     this.scene.fog = new THREE.FogExp2(horizonColor, this.getTargetFogDensity());
 
     // World Camera
-    this.camera = new THREE.PerspectiveCamera(this.baseFovDeg, width / height, 0.08, 360);
+    const preset0 = getPreset(this.settings.graphicsQuality);
+    const fovBoost = width < 900 ? preset0.mobileFovBoost : 0;
+    this.camera = new THREE.PerspectiveCamera(this.baseFovDeg + fovBoost, width / height, 0.08, 360);
     this.camera.rotation.order = 'YXZ';
     this.scene.add(this.camera);
 
@@ -572,11 +574,10 @@ export class FpsEngine {
   private getTargetPixelRatio(): number {
     if (this.isSoftwareGl) return 1;
     const dpr = window.devicePixelRatio || 1;
-    let maxDpr = 2.0;
-    if (this.settings.graphicsQuality === 'low') maxDpr = 1.0;
-    else if (this.settings.graphicsQuality === 'medium') maxDpr = 1.5;
-    else if (this.settings.graphicsQuality === 'ultra') maxDpr = 2.5;
-    return Math.min(dpr * this.dynamicResScale, maxDpr);
+    const preset = getPreset(this.settings.graphicsQuality);
+    const maxDpr = preset.maxPixelRatio;
+    const resScale = preset.resolutionScale;
+    return Math.min(dpr * this.dynamicResScale * resScale, maxDpr);
   }
 
   private shouldCastShadows(): boolean {
@@ -850,7 +851,7 @@ export class FpsEngine {
   }
 
   private buildSkyDome(): void {
-    const skyGeo = new THREE.SphereGeometry(280, 24, 14);
+    const skyGeo = new THREE.SphereGeometry(280, 48, 28);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -890,7 +891,7 @@ export class FpsEngine {
 
     // 1. Extended arid terrain beyond the compound so world never floats in a void
     const outerGround = new THREE.Mesh(
-      new THREE.PlaneGeometry(460, 460),
+      new THREE.PlaneGeometry(460, 460, 8, 8),
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
         map: this.textures.desertColor,
@@ -947,7 +948,7 @@ export class FpsEngine {
 
     // 3. Compound paved concrete floor (offset above outer soil to avoid Z-fighting)
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(74, 86),
+      new THREE.PlaneGeometry(74, 86, 2, 2),
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
         map: this.textures.groundColor,
