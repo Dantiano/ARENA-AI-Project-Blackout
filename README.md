@@ -69,7 +69,7 @@ npm test        # Node test runner via tsx
 
 ## Testes
 
-137 testes cobrindo física, armas, IA inimiga, waves, drops, TTK, acessibilidade, áudio, gamepad, movimento procedural, sessão multiplayer e lifecycle WebView.
+140 testes cobrindo física, armas, IA inimiga, waves, drops, TTK, acessibilidade, áudio, gamepad, movimento procedural, sessão multiplayer e lifecycle WebView.
 
 
 ## Documentação de produto e execução

@@ -11,7 +11,7 @@ Trabalhe em português para o usuário, mantenha código, IDs de teste e commits
 3. **Mudança mínima e reversível.** Preserve contratos públicos, evita refatoração ampla, não altere arquivos não relacionados.
 4. **Teste antes de prometer.** Comandos de validação são:
    - `npm run lint` — TypeScript sem emissão.
-   - `npm test` — suíte atual, **137 testes**.
+   - `npm test` — suíte atual, **140 testes**.
    - `npm run build` — build de produção Vite.
    - `npm run dev` — cliente em `http://localhost:3000`.
    - `npx tsx server/index.ts` — servidor multiplayer em `http://0.0.0.0:3001`.
@@ -533,7 +533,7 @@ Pendência de balanceamento:
 
 ## 15. Testes e qualidade
 
-Suíte atual: **137 testes verdes**.
+Suíte atual: **140 testes verdes**.
 
 Cobertura atual inclui:
 
@@ -584,11 +584,11 @@ Requisito de conclusão:
 - Presets gráficos.
 - Correções de aliasing e serrilhado.
 - Telemetria de performance.
-- Servidor multiplayer com sessões WebSocket e tick fixo.
+- Servidor multiplayer com sessões WebSocket, tick fixo e validação inicial de movimento.
 - Sistema de partida CS2-like como módulo.
 - Multi-agente e tribunal como módulo.
 - Acessibilidade e conforto.
-- 137 testes.
+- 140 testes.
 
 ### Pendente
 
@@ -643,7 +643,7 @@ Requisito de conclusão:
 Uma tarefa só pode ser considerada concluída quando:
 
 1. o código compila,
-2. os 137 testes passam,
+2. os 140 testes passam,
 3. o build de produção passa,
 4. o comportamento foi verificado no contexto correto,
 5. mobile não regrediu,
@@ -657,7 +657,7 @@ Uma tarefa só pode ser considerada concluída quando:
 
 A prioridade principal é transformar o multiplayer atual em partida online competitiva real:
 
-1. servidor autoritativo completo a partir do tick fixo atual,
+1. servidor autoritativo completo com reconciliação, predição e hit validation,
 2. reconciliação e predição de movimento,
 3. hit validation e lag compensation,
 4. loop MR12 com economia,
