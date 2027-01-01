@@ -66,6 +66,13 @@ import { createProceduralTextures, createStencilSignTexture, type ProceduralText
 import { createDeviceCapabilityReport, type DeviceCapabilityReport } from '../platform/deviceCapabilities';
 import { resolveLifecycleActions, type WebviewLifecycleEvent, type WebviewLifecycleAction } from '../platform/webviewLifecycle';
 import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_STORAGE_KEY } from './settings';
+import {
+  WEAPON_UNLOCK_LEVELS,
+  applyKill,
+  loadProgression,
+  saveProgression,
+  xpRequiredForLevel,
+} from './progression';
 import { getPreset } from './graphicsPresets';
 import {
   cancelMelee,
@@ -293,6 +300,7 @@ export class FpsEngine {
   private readonly meleeState: MeleeRuntime = createMeleeRuntime();
   private meleeJustPressed = false;
   private hitStopTimerSec = 0;
+  private progression = loadProgression();
   private readonly loadoutModifiers = new Map<WeaponId, AttachmentModifiers>();
   private knifeModel: THREE.Group | null = null;
   private composer: EffectComposer | null = null;
@@ -763,6 +771,7 @@ export class FpsEngine {
 
   selectWeapon(weaponId: WeaponId): void {
     if (this.activeWeaponId === weaponId) return;
+    if (this.progression.level < WEAPON_UNLOCK_LEVELS[weaponId]) return;
     cancelMelee(this.meleeState);
     this.audio.cancelReloadSequence();
     this.lastWeaponId = this.activeWeaponId;
@@ -783,6 +792,13 @@ export class FpsEngine {
     const idx = WEAPON_ORDER.indexOf(this.activeWeaponId);
     const nextIdx = (idx + dir + WEAPON_ORDER.length) % WEAPON_ORDER.length;
     this.selectWeapon(WEAPON_ORDER[nextIdx]);
+  }
+
+  private registerElimination(isHeadshot: boolean, isMelee: boolean): void {
+    const result = applyKill(this.progression, { headshot: isHeadshot, melee: isMelee });
+    this.progression = result.state;
+    saveProgression(result.state);
+    this.emitHud(true);
   }
 
   triggerReload(): void {
@@ -2363,7 +2379,10 @@ export class FpsEngine {
         this.hitStopTimerSec = MELEE_HIT_STOP_SEC;
         this.hitMarkerTimer = hitResult.eliminated ? 0.28 : 0.16;
         this.hitMarkerKill = hitResult.eliminated;
-        if (hitResult.eliminated) this.targetsCleared += 1;
+        if (hitResult.eliminated) {
+          this.targetsCleared += 1;
+          this.registerElimination(isHeadshot, true);
+        }
         this.lastHitDistance = Math.round(targetHit.distance);
         this.lastHitZone = isHeadshot ? 'Cabeça' : 'Corpo';
         this.spawnImpactSparks(
@@ -2461,6 +2480,7 @@ export class FpsEngine {
           if (hitRes.eliminated) {
             anyKill = true;
             this.targetsCleared += 1;
+            this.registerElimination(isHeadshot, false);
           }
           this.lastHitDistance = Math.round(targetHit.distance);
           this.lastHitZone = isHeadshot ? 'Cabeça' : 'Corpo';
@@ -2913,6 +2933,9 @@ export class FpsEngine {
       shotsFired: this.shotsFired,
       shotsHit: this.shotsHit,
       targetsCleared: this.targetsCleared,
+      accountLevel: this.progression.level,
+      accountXp: this.progression.xp,
+      accountXpForNextLevel: xpRequiredForLevel(this.progression.level),
       hitMarkerActive: this.hitMarkerTimer > 0,
       hitMarkerKill: this.hitMarkerKill,
       lastHitDistance: this.lastHitDistance,

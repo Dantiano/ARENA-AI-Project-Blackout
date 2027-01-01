@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Volume2, VolumeX, Pause, RotateCcw, Smartphone, Gamepad2, Maximize2, Minimize2 } from 'lucide-react';
 import { computeComfortVignetteOpacity, crosshairColorToHex } from '../game/settings';
+import { WEAPON_UNLOCK_LEVELS } from '../game/progression';
 import type { HudSnapshot, MinimapStaticGeometry, WeaponId } from '../game/types';
 
 interface GameHudProps {
@@ -481,23 +482,25 @@ export function GameHud({
           <div className="flex items-center justify-end gap-1 mb-1">
             {hud.weapons.map((w) => {
               const active = w.id === hud.activeWeapon.id;
+              const locked = hud.accountLevel < WEAPON_UNLOCK_LEVELS[w.id];
               return (
                 <button
                   key={w.id}
                   type="button"
                   tabIndex={-1}
+                  disabled={locked}
                   onClick={(e) => {
                     e.currentTarget.blur();
                     onSelectWeapon(w.id);
                   }}
-                  className="px-1.5 py-0.5 text-[10px] font-mono-tabular border transition-colors cursor-pointer whitespace-nowrap"
+                  className={`px-1.5 py-0.5 text-[10px] font-mono-tabular border transition-colors whitespace-nowrap ${locked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                   style={{
                     borderColor: active ? '#e09c38' : 'rgba(255,255,255,0.16)',
                     backgroundColor: active ? 'rgba(224,156,56,0.22)' : 'transparent',
                     color: active ? '#f5c273' : '#aeb7bf',
                   }}
                 >
-                  {w.slot} {w.shortName}
+                  {w.slot} {locked ? '🔒' : ''} {w.shortName}
                 </button>
               );
             })}

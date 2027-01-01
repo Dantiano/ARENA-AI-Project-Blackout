@@ -259,6 +259,9 @@ export interface HudSnapshot {
   shotsFired: number;
   shotsHit: number;
   targetsCleared: number;
+  accountLevel: number;
+  accountXp: number;
+  accountXpForNextLevel: number;
   hitMarkerActive: boolean;
   hitMarkerKill: boolean;
   lastHitDistance: number;
