@@ -11,7 +11,7 @@ Trabalhe em português para o usuário, mantenha código, IDs de teste e commits
 3. **Mudança mínima e reversível.** Preserve contratos públicos, evita refatoração ampla, não altere arquivos não relacionados.
 4. **Teste antes de prometer.** Comandos de validação são:
    - `npm run lint` — TypeScript sem emissão.
-   - `npm test` — suíte atual, **133 testes**.
+   - `npm test` — suíte atual, **136 testes**.
    - `npm run build` — build de produção Vite.
    - `npm run dev` — cliente em `http://localhost:3000`.
    - `npx tsx server/index.ts` — servidor multiplayer em `http://0.0.0.0:3001`.
@@ -533,7 +533,7 @@ Pendência de balanceamento:
 
 ## 15. Testes e qualidade
 
-Suíte atual: **133 testes verdes**.
+Suíte atual: **136 testes verdes**.
 
 Cobertura atual inclui:
 
@@ -588,7 +588,7 @@ Requisito de conclusão:
 - Sistema de partida CS2-like como módulo.
 - Multi-agente e tribunal como módulo.
 - Acessibilidade e conforto.
-- 133 testes.
+- 136 testes.
 
 ### Pendente
 
@@ -643,7 +643,7 @@ Requisito de conclusão:
 Uma tarefa só pode ser considerada concluída quando:
 
 1. o código compila,
-2. os 133 testes passam,
+2. os 136 testes passam,
 3. o build de produção passa,
 4. o comportamento foi verificado no contexto correto,
 5. mobile não regrediu,
@@ -707,7 +707,7 @@ Documentos normativos complementares:
 
 ### 20.2 Próxima execução obrigatória
 
-A próxima ordem ao Arena AI é exclusivamente a **Fase 0 — Auditoria Técnica**, conforme `docs/ARENA_AI_EXECUTION_ORDER.md`.
+A próxima ordem ao Arena AI é a **Fase 1 — Fundação Android WebView**, conforme `docs/ARENA_AI_EXECUTION_ORDER.md` e `docs/ANDROID_WEBVIEW_TEST_PLAN.md`.
 
 A auditoria deve:
 - confirmar branch, commit e working tree;
@@ -718,4 +718,4 @@ A auditoria deve:
 - avaliar riscos de Android WebView, arte, multiplayer, IA e progressão;
 - produzir `docs/audits/PROJECT_STATE_AUDIT.md`.
 
-A Fase 0 não autoriza implementar novas funcionalidades, trocar dependências, migrar backend ou refazer assets. Ao concluir, apresentar evidências e aguardar nova ordem.
+A Fase 1 exige validação por tarefa; homologação em WebView físico não pode ser substituída por preview desktop. Ao concluir, apresentar evidências e aguardar nova ordem.

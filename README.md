@@ -69,7 +69,7 @@ npm test        # Node test runner via tsx
 
 ## Testes
 
-133 testes cobrindo física, armas, IA inimiga, waves, drops, TTK, acessibilidade, áudio, gamepad, movimento procedural e sessão multiplayer.
+136 testes cobrindo física, armas, IA inimiga, waves, drops, TTK, acessibilidade, áudio, gamepad, movimento procedural, sessão multiplayer e lifecycle WebView.
 
 
 ## Documentação de produto e execução
@@ -77,5 +77,6 @@ npm test        # Node test runner via tsx
 - [Framework de design e produção inspirado em Contract Wars](docs/CONTRACT_WARS_DESIGN_FRAMEWORK.md)
 - [Prompt operacional e ordens de desenvolvimento para Arena AI](docs/ARENA_AI_EXECUTION_ORDER.md)
 - [Prompt-mestre técnico](docs/DEVELOPMENT_PROMPT.md)
+- [Plano de teste Android WebView](docs/ANDROID_WEBVIEW_TEST_PLAN.md)
 
-A próxima execução recomendada é a Fase 0 — Auditoria Técnica, definida no prompt operacional. Não iniciar novas funcionalidades antes de registrar o estado real do repositório.
+A execução atual é a Fase 1 — Fundação Android WebView. A homologação física permanece bloqueada até a evidência exigida no plano de teste.
