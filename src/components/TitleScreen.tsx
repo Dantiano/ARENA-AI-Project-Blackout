@@ -67,7 +67,7 @@ export function TitleScreen({ onStart, onMultiplayer }: TitleScreenProps) {
               clipPath: 'polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))',
             }}
           >
-            Iniciar
+            ShootHouse
           </button>
           {onMultiplayer && (
             <button
