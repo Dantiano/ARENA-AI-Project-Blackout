@@ -41,6 +41,7 @@ export default function App() {
       {
         onHudUpdate: (snapshot) => setHud(snapshot),
         onContextLost: () => setContextLost(true),
+        onContextRestored: () => setContextLost(false),
       },
       autostart,
     );

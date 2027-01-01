@@ -147,6 +147,7 @@ interface SparkItem {
 export interface FpsEngineCallbacks {
   onHudUpdate: (snapshot: HudSnapshot) => void;
   onContextLost?: () => void;
+  onContextRestored?: () => void;
 }
 
 export class FpsEngine {
@@ -1390,6 +1391,23 @@ export class FpsEngine {
       model.group.visible = !meleeActive && id === this.activeWeaponId;
     }
     if (this.knifeModel) this.knifeModel.visible = meleeActive;
+  }
+
+  private rebuildPostProcessing(): void {
+    const size = this.renderer.getSize(new THREE.Vector2());
+    const width = Math.max(1, Math.floor(size.x));
+    const height = Math.max(1, Math.floor(size.y));
+
+    for (const pass of this.composer?.passes ?? []) {
+      pass.dispose();
+    }
+    this.composer?.dispose();
+    this.composer = null;
+    this.bloomPass = null;
+    this.vignettePass = null;
+    this.gradingPass = null;
+
+    this.setupPostProcessing(width, height);
   }
 
   private setupPostProcessing(width: number, height: number): void {
@@ -2673,6 +2691,14 @@ export class FpsEngine {
     this.callbacks.onContextLost?.();
   };
 
+  private readonly onContextRestored = (): void => {
+    this.renderer.resetState();
+    this.rebuildPostProcessing();
+    this.handleResize();
+    this.emitHud(true);
+    this.callbacks.onContextRestored?.();
+  };
+
   private readonly onGamepadConnected = (e: GamepadEvent): void => {
     if (!e || !e.gamepad) {
       this.pollGamepad();
@@ -2709,6 +2735,7 @@ export class FpsEngine {
     dom.addEventListener('wheel', this.onWheel, { passive: true });
     dom.addEventListener('contextmenu', this.onContextMenu);
     dom.addEventListener('webglcontextlost', this.onContextLost);
+    dom.addEventListener('webglcontextrestored', this.onContextRestored);
   }
 
   private unbindEvents(): void {
@@ -2726,6 +2753,7 @@ export class FpsEngine {
     dom.removeEventListener('wheel', this.onWheel);
     dom.removeEventListener('contextmenu', this.onContextMenu);
     dom.removeEventListener('webglcontextlost', this.onContextLost);
+    dom.removeEventListener('webglcontextrestored', this.onContextRestored);
   }
 
   private handleResize(): void {
