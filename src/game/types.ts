@@ -256,6 +256,10 @@ export interface HudSnapshot {
   hitMarkerKill: boolean;
   lastHitDistance: number;
   lastHitZone: string;
+  playerDead: boolean;
+  damageFlashActive: boolean;
+  damageDirectionDeg: number;
+  nearMissActive: boolean;
   elapsedSec: number;
   fps: number;
   drawCalls: number;

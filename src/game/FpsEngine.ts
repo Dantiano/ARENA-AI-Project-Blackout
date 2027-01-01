@@ -57,6 +57,14 @@ import {
 } from './gamepad';
 import { createProceduralTextures, createStencilSignTexture, type ProceduralTextureSet } from './textures';
 import { DEFAULT_SETTINGS, normalizeSettings, SETTINGS_STORAGE_KEY } from './settings';
+import {
+  COMBAT_ENEMY_SPECS,
+  applyDamageToEnemy,
+  createEnemies,
+  resolveEnemyShot,
+  stepEnemy,
+  type EnemyRuntime,
+} from './enemy';
 import type {
   GamePhase,
   GameSettings,
@@ -250,6 +258,13 @@ export class FpsEngine {
   private lastTotalTriangles = 0;
   private dynamicResScale = 1.0;
   private dynResCooldownSec = 0;
+  private enemies: EnemyRuntime[] = [];
+  private playerDamageFlashSec = 0;
+  private playerDamageDirX = 0;
+  private playerDamageDirZ = 0;
+  private playerDead = false;
+  private playerDeathTimerSec = 0;
+  private nearMissSec = 0;
 
   constructor(mountEl: HTMLElement, callbacks: FpsEngineCallbacks, autostart = false) {
     this.mountEl = mountEl;
@@ -259,6 +274,7 @@ export class FpsEngine {
     this.player = createInitialPlayerState(this.level.spawn);
     this.inventory = createWeaponInventory();
     this.targetRuntimes = createTargetRuntimes(this.level.targets);
+    this.enemies = createEnemies(COMBAT_ENEMY_SPECS);
 
     // Load saved FOV & auto-mantle preferences
     this.loadSettings();
@@ -1762,6 +1778,80 @@ export class FpsEngine {
       }
     }
 
+    // --- Enemy AI ---
+    this.playerDamageFlashSec = Math.max(0, this.playerDamageFlashSec - dt);
+    this.nearMissSec = Math.max(0, this.nearMissSec - dt);
+    const playerEyeY = this.player.position.y + this.player.eyeHeight;
+    for (const enemy of this.enemies) {
+      const out = stepEnemy(enemy, {
+        playerX: this.player.position.x,
+        playerZ: this.player.position.z,
+        playerAlive: !this.playerDead,
+        colliders: this.level.colliders,
+        eyeHeightM: playerEyeY,
+        dt,
+      });
+
+      for (const shot of out.firedShots) {
+        const shotRes = resolveEnemyShot(
+          shot,
+          this.player.position.x,
+          this.player.position.z,
+          playerEyeY,
+          this.level.colliders,
+        );
+        const endVec = _tmpVec.set(shotRes.endX, shotRes.endY, shotRes.endZ);
+        const originVec = _rayOrigin.set(shot.originX, playerEyeY, shot.originZ);
+        this.spawnTracer(originVec, endVec);
+        this.spawnImpactSparks(shotRes.endX, shotRes.endY, shotRes.endZ, 0, 1, 0, false);
+        this.audio.playShot('m9-blackout');
+
+        if (shotRes.hitPlayer) {
+          this.player.hp = Math.max(0, this.player.hp - shotRes.damage);
+          this.playerDamageFlashSec = 0.35;
+          const dx = shot.originX - this.player.position.x;
+          const dz = shot.originZ - this.player.position.z;
+          const dLen = Math.hypot(dx, dz) || 1;
+          this.playerDamageDirX = dx / dLen;
+          this.playerDamageDirZ = dz / dLen;
+          this.triggerHaptic(0.55, 0.4, 90);
+          if (this.player.hp <= 0 && !this.playerDead) {
+            this.playerDead = true;
+            this.playerDeathTimerSec = 2.0;
+          }
+        } else if (shotRes.hit) {
+          this.nearMissSec = 0.18;
+        }
+      }
+
+      if (out.justDied) {
+        this.audio.playReloadComplete();
+      }
+    }
+
+    // Player death & respawn
+    if (this.playerDead) {
+      this.playerDeathTimerSec -= dt;
+      if (this.playerDeathTimerSec <= 0) {
+        this.playerDead = false;
+        this.player.hp = this.player.maxHp;
+        this.player.position.x = this.level.spawn.x;
+        this.player.position.y = this.level.spawn.y;
+        this.player.position.z = this.level.spawn.z;
+        this.player.velocity.x = 0;
+        this.player.velocity.y = 0;
+        this.player.velocity.z = 0;
+        this.player.yaw = 0;
+        this.player.pitch = 0;
+        for (const wid of WEAPON_ORDER) {
+          this.inventory[wid].ammoInMag = WEAPON_SPECS[wid].magazineSize;
+          this.inventory[wid].reserveAmmo = this.inventory[wid].reserveAmmo;
+          this.inventory[wid].reloadTimer = 0;
+          this.inventory[wid].cooldownTimer = 0;
+        }
+      }
+    }
+
     // Decay feedback timers
     this.hitMarkerTimer = Math.max(0, this.hitMarkerTimer - dt);
     this.trauma = Math.max(0, this.trauma - dt * 2.6);
@@ -2412,6 +2502,10 @@ export class FpsEngine {
       hitMarkerKill: this.hitMarkerKill,
       lastHitDistance: this.lastHitDistance,
       lastHitZone: this.lastHitZone,
+      playerDead: this.playerDead,
+      damageFlashActive: this.playerDamageFlashSec > 0,
+      damageDirectionDeg: Math.atan2(this.playerDamageDirX, this.playerDamageDirZ) * 180 / Math.PI,
+      nearMissActive: this.nearMissSec > 0,
       elapsedSec: this.elapsedSec,
       fps: this.smoothedFps,
       drawCalls: this.lastTotalDrawCalls,
