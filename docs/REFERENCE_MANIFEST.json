@@ -210,6 +210,150 @@
         "weapon ergonomics",
         "operator loadout"
       ]
+    },
+    {
+      "name": "COD MW4 multiplayer map key art A",
+      "category": "multiplayer-map-references",
+      "repositoryPath": "public/assets/aistudio/mp_ref_cod_mw4_multiplayer_map_a.webp",
+      "publicUrl": "/assets/aistudio/mp_ref_cod_mw4_multiplayer_map_a.webp",
+      "declaredExtension": "WEBP",
+      "detectedFormat": "WebP",
+      "width": 1920,
+      "height": 1080,
+      "megapixels": 2.07,
+      "bytes": 292882,
+      "sha256": "56ec5502eadad3d75728894cf502625b43e4fac566d9433ea49394d0b13d4893",
+      "existingSystemTargets": [
+        "PORT_SECTOR_LEVEL",
+        "SHOOTHOUSE layout",
+        "multiplayer map production"
+      ]
+    },
+    {
+      "name": "COD MW4 Transit 213 multiplayer map",
+      "category": "multiplayer-map-references",
+      "repositoryPath": "public/assets/aistudio/mp_ref_cod_mw4_transit_213.jpg",
+      "publicUrl": "/assets/aistudio/mp_ref_cod_mw4_transit_213.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1650,
+      "height": 928,
+      "megapixels": 1.53,
+      "bytes": 177442,
+      "sha256": "cf5a658ca19966eee74923bbf6296744dd64cb4786c26ff942bf88466d037d5e",
+      "existingSystemTargets": [
+        "PORT_SECTOR_LEVEL",
+        "SHOOTHOUSE layout",
+        "multiplayer map production"
+      ]
+    },
+    {
+      "name": "COD MW4 multiplayer map key art C",
+      "category": "multiplayer-map-references",
+      "repositoryPath": "public/assets/aistudio/mp_ref_cod_mw4_multiplayer_map_c.webp",
+      "publicUrl": "/assets/aistudio/mp_ref_cod_mw4_multiplayer_map_c.webp",
+      "declaredExtension": "WEBP",
+      "detectedFormat": "WebP",
+      "width": 1920,
+      "height": 1080,
+      "megapixels": 2.07,
+      "bytes": 284366,
+      "sha256": "2b4b7306bcc90784efa44c84e0b119b6b45b08837414b6e3a127b87a3eac6d20",
+      "existingSystemTargets": [
+        "PORT_SECTOR_LEVEL",
+        "SHOOTHOUSE layout",
+        "multiplayer map production"
+      ]
+    },
+    {
+      "name": "Shipping port key art",
+      "category": "multiplayer-map-references",
+      "repositoryPath": "public/assets/aistudio/mp_ref_shipping_port_key_art.webp",
+      "publicUrl": "/assets/aistudio/mp_ref_shipping_port_key_art.webp",
+      "declaredExtension": "WEBP",
+      "detectedFormat": "WebP",
+      "width": 2500,
+      "height": 1618,
+      "megapixels": 4.04,
+      "bytes": 852818,
+      "sha256": "6f6ca5967e0e6a381a1b8a02bf7ce3cf88ab297c75b1e2b8340179ce4490f690",
+      "existingSystemTargets": [
+        "PORT_SECTOR_LEVEL",
+        "SHOOTHOUSE layout",
+        "multiplayer map production"
+      ]
+    },
+    {
+      "name": "Desert outpost compound",
+      "category": "multiplayer-map-references",
+      "repositoryPath": "public/assets/aistudio/mp_ref_desert_outpost_compound.jpg",
+      "publicUrl": "/assets/aistudio/mp_ref_desert_outpost_compound.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1280,
+      "height": 1440,
+      "megapixels": 1.84,
+      "bytes": 508206,
+      "sha256": "e782948ead084e45d3f7c0e1b4f75b35f6d4f8278237790c0c2078ff504a6e30",
+      "existingSystemTargets": [
+        "PORT_SECTOR_LEVEL",
+        "SHOOTHOUSE layout",
+        "multiplayer map production"
+      ]
+    },
+    {
+      "name": "Desert outpost isometric",
+      "category": "multiplayer-map-references",
+      "repositoryPath": "public/assets/aistudio/mp_ref_desert_outpost_isometric.jpg",
+      "publicUrl": "/assets/aistudio/mp_ref_desert_outpost_isometric.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1280,
+      "height": 1024,
+      "megapixels": 1.31,
+      "bytes": 270832,
+      "sha256": "f4e85792b3f2852a9c5427123836cd9618a1709122ea23b752a1a2a1b680e04c",
+      "existingSystemTargets": [
+        "PORT_SECTOR_LEVEL",
+        "SHOOTHOUSE layout",
+        "multiplayer map production"
+      ]
+    },
+    {
+      "name": "Industrial warehouse night interior",
+      "category": "multiplayer-map-references",
+      "repositoryPath": "public/assets/aistudio/mp_ref_warehouse_night_interior.jpg",
+      "publicUrl": "/assets/aistudio/mp_ref_warehouse_night_interior.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1516,
+      "height": 851,
+      "megapixels": 1.29,
+      "bytes": 193164,
+      "sha256": "2192edde123d2b963274d9e300e6ac55d5d9c490921205f8dc0a67baacd5bcc1",
+      "existingSystemTargets": [
+        "PORT_SECTOR_LEVEL",
+        "SHOOTHOUSE layout",
+        "multiplayer map production"
+      ]
+    },
+    {
+      "name": "Industrial warehouse night hall",
+      "category": "multiplayer-map-references",
+      "repositoryPath": "public/assets/aistudio/mp_ref_warehouse_night_hall.jpg",
+      "publicUrl": "/assets/aistudio/mp_ref_warehouse_night_hall.jpg",
+      "declaredExtension": "JPG",
+      "detectedFormat": "JPEG",
+      "width": 1920,
+      "height": 879,
+      "megapixels": 1.69,
+      "bytes": 232944,
+      "sha256": "06cc6d85a361d39e1024524701fe4c0e2c5436b5982fbdac2420db87e726eb53",
+      "existingSystemTargets": [
+        "PORT_SECTOR_LEVEL",
+        "SHOOTHOUSE layout",
+        "multiplayer map production"
+      ]
     }
   ]
 }
