@@ -14,6 +14,9 @@ import {
 } from '../src/game/multiplayer';
 import { createDefaultAgents, runAllAgents, DEFAULT_TRIBUNAL_CONFIG } from '../src/game/agents';
 
+export const FIXED_TICK_RATE_HZ = 30;
+export const FIXED_TICK_INTERVAL_MS = Math.round(1000 / FIXED_TICK_RATE_HZ);
+
 export interface MultiplayerServer {
   server: http.Server;
   wss: WebSocketServer;
@@ -36,6 +39,9 @@ export function createMultiplayerServer(): MultiplayerServer {
   const wss = new WebSocketServer({ server });
   const sessions = new Map<WebSocket, ClientSession>();
   const scores = new Map<string, ScoreEntry>();
+  const latestStates = new Map<string, PlayerNetState>();
+  const playerSockets = new Map<string, WebSocket>();
+  const broadcastStates = new Map<string, string>();
   let matchTick = 0;
   let matchStartSec = Date.now() / 1000;
 
@@ -90,13 +96,13 @@ export function createMultiplayerServer(): MultiplayerServer {
       } catch {
         return;
       }
-      matchTick++;
 
       if (msg.type === 'join') {
         const payload = msg.payload as { name: string };
         const team = assignTeam(Array.from(scores.values()));
         const playerId = `player_${Math.random().toString(36).slice(2, 9)}`;
         sessions.set(ws, { ws, playerId, name: payload.name || 'Operador', team, lastSeenTick: matchTick });
+        playerSockets.set(playerId, ws);
         scores.set(playerId, createScoreEntry(playerId, payload.name || 'Operador', team));
         sendTo(ws, { type: 'join_ack', payload: { playerId, team }, tick: matchTick });
         broadcast({ type: 'player_joined', payload: { playerId, name: payload.name, team }, tick: matchTick }, ws);
@@ -110,8 +116,9 @@ export function createMultiplayerServer(): MultiplayerServer {
       switch (msg.type as ServerMessageType) {
         case 'state': {
           const state = msg.payload as PlayerNetState;
+          if (state.id !== session.playerId) break;
           if (state.x !== undefined && state.z !== undefined) {
-            broadcast({ type: 'state', payload: state, tick: matchTick }, ws);
+            latestStates.set(session.playerId, state);
           }
           break;
         }
@@ -144,11 +151,24 @@ export function createMultiplayerServer(): MultiplayerServer {
       const session = sessions.get(ws);
       if (session) {
         scores.delete(session.playerId);
+        latestStates.delete(session.playerId);
+        broadcastStates.delete(session.playerId);
+        playerSockets.delete(session.playerId);
         broadcast({ type: 'player_left', payload: { playerId: session.playerId }, tick: matchTick });
         sessions.delete(ws);
       }
     });
   });
+
+  const fixedTickTimer = setInterval(() => {
+    matchTick++;
+    for (const [playerId, state] of latestStates) {
+      const serialized = JSON.stringify(state);
+      if (broadcastStates.get(playerId) === serialized) continue;
+      broadcastStates.set(playerId, serialized);
+      broadcast({ type: 'state', payload: state, tick: matchTick }, playerSockets.get(playerId));
+    }
+  }, FIXED_TICK_INTERVAL_MS);
 
   const matchTimer = setInterval(() => {
     const elapsed = Date.now() / 1000 - matchStartSec;
@@ -183,6 +203,7 @@ export function createMultiplayerServer(): MultiplayerServer {
     server,
     wss,
     close: () => new Promise((resolve, reject) => {
+      clearInterval(fixedTickTimer);
       clearInterval(matchTimer);
       clearInterval(tribunalTimer);
       server.close((error) => (error ? reject(error) : resolve()));

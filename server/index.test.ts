@@ -79,3 +79,41 @@ test('multiplayer server joins, relays one state, and cleans up sessions', async
   bravo.close();
   await multiplayer.close();
 });
+
+test('server broadcasts latest player states on one fixed tick', async () => {
+  const multiplayer = createMultiplayerServer();
+  multiplayer.server.listen(0, '127.0.0.1');
+  await once(multiplayer.server, 'listening');
+  const address = multiplayer.server.address();
+  assert(address && typeof address === 'object');
+  const url = `ws://127.0.0.1:${address.port}`;
+
+  const alpha = await connect(url);
+  const bravo = await connect(url);
+  alpha.send(JSON.stringify({ type: 'join', payload: { name: 'Alpha' } }));
+  const alphaAck = await nextMessage(alpha, 'join_ack');
+  const alphaPayload = alphaAck.payload as { playerId: string; team: 'alpha' };
+  bravo.send(JSON.stringify({ type: 'join', payload: { name: 'Bravo' } }));
+  const bravoAck = await nextMessage(bravo, 'join_ack');
+  const bravoPayload = bravoAck.payload as { playerId: string; team: 'bravo' };
+  await nextMessage(alpha, 'player_joined');
+
+  const state = (id: string, team: 'alpha' | 'bravo', x: number) => ({
+    id, name: id, team, x, y: 0, z: -4, yaw: 0, pitch: 0,
+    hp: 100, weapon: 'mk18', firing: false, sliding: false, sprinting: true,
+  });
+  alpha.send(JSON.stringify({ type: 'state', payload: state(alphaPayload.playerId, 'alpha', 1) }));
+  bravo.send(JSON.stringify({ type: 'state', payload: state(bravoPayload.playerId, 'bravo', 2) }));
+
+  const [alphaState, bravoState] = await Promise.all([
+    nextMessage(alpha, 'state'),
+    nextMessage(bravo, 'state'),
+  ]);
+  assert.equal(alphaState.tick, bravoState.tick);
+  assert.equal((alphaState.payload as { id: string }).id, bravoPayload.playerId);
+  assert.equal((bravoState.payload as { id: string }).id, alphaPayload.playerId);
+
+  alpha.close();
+  bravo.close();
+  await multiplayer.close();
+});
