@@ -41,11 +41,18 @@ export function TouchControls({
   const moveOrigin = useRef({ x: 0, y: 0 });
   const lookPointerId = useRef<number | null>(null);
   const lookLast = useRef({ x: 0, y: 0 });
+  const moveCallbacks = useRef({ onMove, onSprint });
+  moveCallbacks.current = { onMove, onSprint };
 
   const handleMoveDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (movePointerId.current !== null) return;
     movePointerId.current = e.pointerId;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Some WebViews throw NotFoundError on fast taps; the global up/leave
+      // listeners below still release the stick, so capture is optional.
+    }
     const rect = e.currentTarget.getBoundingClientRect();
     moveOrigin.current = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
     updateStick(e.clientX, e.clientY);
@@ -64,6 +71,27 @@ export function TouchControls({
     onMove(0, 0);
     onSprint(false);
   };
+
+  // Fail-safe: if the pointer is released anywhere else on the page (capture
+  // failed, finger slid off the stick), the movement state still resets.
+  useEffect(() => {
+    const release = () => {
+      if (movePointerId.current === null) return;
+      movePointerId.current = null;
+      setKnobOffset({ x: 0, y: 0 });
+      setStickSprint(false);
+      moveCallbacks.current.onMove(0, 0);
+      moveCallbacks.current.onSprint(false);
+    };
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    window.addEventListener('blur', release);
+    return () => {
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+      window.removeEventListener('blur', release);
+    };
+  }, []);
 
   const updateStick = (clientX: number, clientY: number) => {
     let dx = clientX - moveOrigin.current.x;
@@ -153,7 +181,7 @@ export function TouchControls({
       <div
         data-testid="touch-move-stick"
         aria-label="Analógico virtual 360 graus"
-        className="fixed w-32 h-32 rounded-full border-2 flex items-center justify-center pointer-events-auto touch-surface transition-colors"
+        className="fixed z-20 w-32 h-32 rounded-full border-2 flex items-center justify-center pointer-events-auto touch-surface transition-colors"
         style={{
           left: `${layout.stick.x}%`,
           top: `${layout.stick.y}%`,
@@ -267,7 +295,7 @@ const TouchActionCluster = memo(function TouchActionCluster({
     opacity: layout[id].opacity,
   });
   const fixedButton =
-    'fixed rounded-full border flex items-center justify-center pointer-events-auto touch-surface active:scale-95';
+    'fixed z-20 rounded-full border flex items-center justify-center pointer-events-auto touch-surface active:scale-95';
 
   return (
     <>
