@@ -9,6 +9,8 @@ import { PauseModal } from './components/PauseModal';
 import { TitleScreen } from './components/TitleScreen';
 import { GunsmithScreen } from './components/GunsmithScreen';
 import { TouchControls } from './components/TouchControls';
+import { HudLayoutEditor } from './components/HudLayoutEditor';
+import { loadHudLayout, saveHudLayout, type HudLayout } from './game/hudLayout';
 import type { FpsEngine } from './game/FpsEngine';
 import { PROVING_GROUND_LEVEL } from './game/levelData';
 import { PORT_SECTOR_LEVEL } from './game/levelDataMultiplayer';
@@ -56,6 +58,8 @@ export default function App() {
   const [touchEnabled, setTouchEnabled] = useState<boolean>(shouldEnableTouchByDefault);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [gunsmithWeapon, setGunsmithWeapon] = useState<WeaponId | null>(null);
+  const [hudLayout, setHudLayout] = useState<HudLayout>(() => loadHudLayout());
+  const [hudLayoutDraft, setHudLayoutDraft] = useState<HudLayout | null>(null);
 
   useEffect(() => {
     const mountEl = mountRef.current;
@@ -100,6 +104,15 @@ export default function App() {
   const handleStart = useCallback(() => engineRef.current?.startGame(), []);
   const handleOpenGunsmith = useCallback((weaponId: WeaponId) => setGunsmithWeapon(weaponId), []);
   const handleCloseGunsmith = useCallback(() => setGunsmithWeapon(null), []);
+  const handleOpenHudEditor = useCallback(() => setHudLayoutDraft(hudLayout), [hudLayout]);
+  const handleSaveHudLayout = useCallback(() => {
+    if (hudLayoutDraft) {
+      saveHudLayout(hudLayoutDraft);
+      setHudLayout(hudLayoutDraft);
+    }
+    setHudLayoutDraft(null);
+  }, [hudLayoutDraft]);
+  const handleCancelHudLayout = useCallback(() => setHudLayoutDraft(null), []);
   const handleMultiplayer = useCallback(() => {
     // Switch to the multiplayer map and connect to the ws server
     engineRef.current?.startGame();
@@ -229,6 +242,7 @@ export default function App() {
           {touchEnabled && (
             <TouchControls
               hud={hud}
+              layout={hudLayout}
               onMove={(x, z) => engineRef.current?.setTouchMove(x, z)}
               onSprint={(active) => engineRef.current?.setTouchSprint(active)}
               onLookDelta={(dx, dy) => engineRef.current?.addTouchLook(dx, dy)}
@@ -255,8 +269,18 @@ export default function App() {
           onToggleMute={handleToggleMute}
           onToggleTouch={handleToggleTouch}
           onToggleFullscreen={handleToggleFullscreen}
+          onOpenHudEditor={handleOpenHudEditor}
           onUpdateSettings={handleUpdateSettings}
           onResetSettings={handleResetSettings}
+        />
+      )}
+
+      {hudLayoutDraft && (
+        <HudLayoutEditor
+          layout={hudLayoutDraft}
+          onChange={setHudLayoutDraft}
+          onSave={handleSaveHudLayout}
+          onCancel={handleCancelHudLayout}
         />
       )}
     </main>

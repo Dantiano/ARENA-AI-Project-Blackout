@@ -36,6 +36,7 @@ interface PauseModalProps {
   onToggleMute: () => void;
   onToggleTouch: () => void;
   onToggleFullscreen: () => void;
+  onOpenHudEditor: () => void;
   onUpdateSettings: (partial: Partial<GameSettings>) => void;
   onResetSettings: () => void;
 }
@@ -120,6 +121,7 @@ export function PauseModal({
   onToggleMute,
   onToggleTouch,
   onToggleFullscreen,
+  onOpenHudEditor,
   onUpdateSettings,
   onResetSettings,
 }: PauseModalProps) {
@@ -700,6 +702,14 @@ export function PauseModal({
                   enabled={s.touchAutoSprint}
                   onToggle={() => onUpdateSettings({ touchAutoSprint: !s.touchAutoSprint })}
                 />
+                <button
+                  type="button"
+                  onClick={onOpenHudEditor}
+                  data-testid="open-hud-editor"
+                  className="w-full mt-2 px-3 py-2 rounded border-2 border-[#e09c38] bg-[rgba(224,156,56,0.85)] text-xs font-semibold uppercase tracking-wider text-[#111417] active:scale-[0.98]"
+                >
+                  Editar HUD (Estilo CODM)
+                </button>
               </div>
 
               <div className="p-2.5 border border-[rgba(255,255,255,0.1)] font-mono-tabular text-[11px] space-y-1">
