@@ -3,10 +3,19 @@ import * as THREE from 'three';
 export interface ProceduralTextureSet {
   groundColor: THREE.CanvasTexture;
   groundBump: THREE.CanvasTexture;
+  groundRoughness: THREE.CanvasTexture;
   desertColor: THREE.CanvasTexture;
+  desertRoughness: THREE.CanvasTexture;
   concreteColor: THREE.CanvasTexture;
   concreteBump: THREE.CanvasTexture;
+  concreteRoughness: THREE.CanvasTexture;
   metalCorrugatedBump: THREE.CanvasTexture;
+  paintColor: THREE.CanvasTexture;
+  paintRoughness: THREE.CanvasTexture;
+  woodColor: THREE.CanvasTexture;
+  woodRoughness: THREE.CanvasTexture;
+  fabricColor: THREE.CanvasTexture;
+  fabricRoughness: THREE.CanvasTexture;
   hazardColor: THREE.CanvasTexture;
   targetFront: THREE.CanvasTexture;
   contactShadow: THREE.CanvasTexture;
@@ -246,12 +255,164 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   sCtx.fillStyle = sGrad;
   sCtx.fillRect(0, 0, 128, 128);
 
+  // 8. Weathered painted-metal maps. Grayscale albedo is tinted by each material so
+  // olive, rust, slate, steel and generator variants share one compact texture pair.
+  const [pCanvas, pCtx] = createCanvas(256);
+  pCtx.fillStyle = '#b3b6b3';
+  pCtx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 38; i++) {
+    pCtx.strokeStyle = `rgba(${rand() < 0.55 ? '64,66,68' : '216,214,205'},${0.16 + rand() * 0.2})`;
+    pCtx.lineWidth = 1 + rand() * 2;
+    pCtx.beginPath();
+    const x = rand() * 256;
+    const y = rand() * 256;
+    pCtx.moveTo(x, y);
+    pCtx.lineTo(x + (rand() - 0.5) * 52, y + (rand() - 0.5) * 18);
+    pCtx.stroke();
+  }
+  for (let i = 0; i < 24; i++) {
+    const x = rand() * 256;
+    const y = rand() * 256;
+    pCtx.strokeStyle = 'rgba(58,60,62,0.42)';
+    pCtx.lineWidth = 2;
+    pCtx.beginPath();
+    pCtx.arc(x, y, 3 + rand() * 7, 0, Math.PI * 2);
+    pCtx.stroke();
+  }
+
+  const [prCanvas, prCtx] = createCanvas(128);
+  prCtx.fillStyle = '#9a9a9a';
+  prCtx.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 1100; i++) {
+    const value = 110 + Math.floor(rand() * 92);
+    prCtx.fillStyle = `rgba(${value},${value},${value},0.65)`;
+    prCtx.fillRect(rand() * 128, rand() * 128, 2, 2);
+  }
+
+  // 9. Grayscale wood grain for pallets and supply-case variants.
+  const [wCanvas, wCtx] = createCanvas(256);
+  wCtx.fillStyle = '#c4b098';
+  wCtx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 32) {
+    wCtx.fillStyle = `rgba(86,62,40,${0.12 + (y % 64) * 0.001})`;
+    wCtx.fillRect(0, y, 256, 2);
+  }
+  for (let i = 0; i < 48; i++) {
+    wCtx.strokeStyle = `rgba(${96 + Math.floor(rand() * 58)},${68 + Math.floor(rand() * 42)},${40 + Math.floor(rand() * 32)},0.18)`;
+    wCtx.lineWidth = 1 + rand() * 2;
+    wCtx.beginPath();
+    const y = rand() * 256;
+    wCtx.moveTo(0, y);
+    wCtx.bezierCurveTo(64, y + (rand() - 0.5) * 10, 176, y + (rand() - 0.5) * 12, 256, y);
+    wCtx.stroke();
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = rand() * 256;
+    const y = rand() * 256;
+    const knot = wCtx.createRadialGradient(x, y, 1, x, y, 7 + rand() * 5);
+    knot.addColorStop(0, 'rgba(66,45,28,0.65)');
+    knot.addColorStop(1, 'rgba(66,45,28,0)');
+    wCtx.fillStyle = knot;
+    wCtx.fillRect(x - 12, y - 12, 24, 24);
+  }
+
+  const [wrCanvas, wrCtx] = createCanvas(128);
+  wrCtx.fillStyle = '#c2c2c2';
+  wrCtx.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 4) {
+    const value = 140 + ((y / 4) % 4) * 16;
+    wrCtx.fillStyle = `rgba(${value},${value},${value},0.6)`;
+    wrCtx.fillRect(0, y, 128, 2);
+  }
+
+  // 10. Fabric weave for sandbags, gear and operator clothing.
+  const [fCanvas, fCtx] = createCanvas(256);
+  fCtx.fillStyle = '#adada7';
+  fCtx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 8) {
+    for (let x = 0; x < 256; x += 8) {
+      const value = 148 + Math.floor(rand() * 62);
+      fCtx.fillStyle = `rgb(${value},${value - 2},${value - 8})`;
+      fCtx.fillRect(x + ((y / 8) % 2 ? 2 : 0), y + 2, 4, 4);
+    }
+  }
+  for (let i = 0; i < 1800; i++) {
+    const value = 92 + Math.floor(rand() * 88);
+    fCtx.fillStyle = `rgba(${value},${value},${value},0.2)`;
+    fCtx.fillRect(rand() * 256, rand() * 256, 2, 2);
+  }
+
+  const [frCanvas, frCtx] = createCanvas(128);
+  frCtx.fillStyle = '#e4e4e4';
+  frCtx.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 8) {
+    for (let x = 0; x < 128; x += 8) {
+      const value = 190 + Math.floor(rand() * 54);
+      frCtx.fillStyle = `rgb(${value},${value},${value})`;
+      frCtx.fillRect(x + ((y / 8) % 2 ? 4 : 0), y, 4, 4);
+    }
+  }
+
+  // 11. Compact roughness maps for ground, desert and concrete surfaces.
+  const [grCanvas, grCtx] = createCanvas(128);
+  grCtx.fillStyle = '#d8d8d8';
+  grCtx.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 1600; i++) {
+    const value = 170 + Math.floor(rand() * 76);
+    grCtx.fillStyle = `rgb(${value},${value},${value})`;
+    grCtx.fillRect(rand() * 128, rand() * 128, 2, 2);
+  }
+  grCtx.strokeStyle = '#5f5f5f';
+  grCtx.lineWidth = 2;
+  grCtx.strokeRect(1, 1, 126, 126);
+  grCtx.beginPath();
+  grCtx.moveTo(64, 0);
+  grCtx.lineTo(64, 128);
+  grCtx.moveTo(0, 64);
+  grCtx.lineTo(128, 64);
+  grCtx.stroke();
+
+  const [drCanvas, drCtx] = createCanvas(128);
+  drCtx.fillStyle = '#ececec';
+  drCtx.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 1200; i++) {
+    const value = 198 + Math.floor(rand() * 54);
+    drCtx.fillStyle = `rgb(${value},${value},${value})`;
+    drCtx.fillRect(rand() * 128, rand() * 128, 3, 2);
+  }
+
+  const [crCanvas, crCtx] = createCanvas(128);
+  crCtx.fillStyle = '#d2d2d2';
+  crCtx.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 900; i++) {
+    const value = 158 + Math.floor(rand() * 78);
+    crCtx.fillStyle = `rgb(${value},${value},${value})`;
+    crCtx.fillRect(rand() * 128, rand() * 128, 2, 2);
+  }
+  crCtx.strokeStyle = '#585858';
+  crCtx.lineWidth = 2;
+  crCtx.beginPath();
+  crCtx.moveTo(0, 64);
+  crCtx.lineTo(128, 64);
+  crCtx.moveTo(64, 0);
+  crCtx.lineTo(64, 128);
+  crCtx.stroke();
+
   const groundColor = configureTexture(gCanvas, true, aniso, 14, 16);
   const groundBump = configureTexture(gbCanvas, false, aniso, 14, 16);
+  const groundRoughness = configureTexture(grCanvas, false, aniso, 14, 16);
   const desertColor = configureTexture(dCanvas, true, aniso, 28, 28);
+  const desertRoughness = configureTexture(drCanvas, false, aniso, 28, 28);
   const concreteColor = configureTexture(cCanvas, true, aniso, 1, 1);
   const concreteBump = configureTexture(cbCanvas, false, aniso, 1, 1);
+  const concreteRoughness = configureTexture(crCanvas, false, aniso, 1, 1);
   const metalCorrugatedBump = configureTexture(mCanvas, false, aniso, 1, 1);
+  const paintColor = configureTexture(pCanvas, true, aniso, 2, 2);
+  const paintRoughness = configureTexture(prCanvas, false, aniso, 2, 2);
+  const woodColor = configureTexture(wCanvas, true, aniso, 1, 1);
+  const woodRoughness = configureTexture(wrCanvas, false, aniso, 1, 1);
+  const fabricColor = configureTexture(fCanvas, true, aniso, 2, 2);
+  const fabricRoughness = configureTexture(frCanvas, false, aniso, 2, 2);
   const hazardColor = configureTexture(hCanvas, true, aniso, 3, 1);
   const targetFront = configureTexture(tCanvas, true, aniso, 1, 1);
   const contactShadow = configureTexture(sCanvas, true, 1, 1, 1);
@@ -261,10 +422,19 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   const all = [
     groundColor,
     groundBump,
+    groundRoughness,
     desertColor,
+    desertRoughness,
     concreteColor,
     concreteBump,
+    concreteRoughness,
     metalCorrugatedBump,
+    paintColor,
+    paintRoughness,
+    woodColor,
+    woodRoughness,
+    fabricColor,
+    fabricRoughness,
     hazardColor,
     targetFront,
     contactShadow,
@@ -273,10 +443,19 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   return {
     groundColor,
     groundBump,
+      groundRoughness,
     desertColor,
+      desertRoughness,
     concreteColor,
     concreteBump,
+      concreteRoughness,
     metalCorrugatedBump,
+      paintColor,
+      paintRoughness,
+      woodColor,
+      woodRoughness,
+      fabricColor,
+      fabricRoughness,
     hazardColor,
     targetFront,
     contactShadow,

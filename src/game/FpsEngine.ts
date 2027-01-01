@@ -658,6 +658,12 @@ export class FpsEngine {
     this.textures.concreteColor.needsUpdate = true;
     this.textures.hazardColor.anisotropy = aniso;
     this.textures.hazardColor.needsUpdate = true;
+    this.textures.paintColor.anisotropy = aniso;
+    this.textures.paintColor.needsUpdate = true;
+    this.textures.woodColor.anisotropy = aniso;
+    this.textures.woodColor.needsUpdate = true;
+    this.textures.fabricColor.anisotropy = aniso;
+    this.textures.fabricColor.needsUpdate = true;
     if (this.scene.fog instanceof THREE.FogExp2) {
       this.scene.fog.density = this.getTargetFogDensity();
     }
@@ -936,7 +942,7 @@ export class FpsEngine {
   }
 
   private buildLevelGeometry(): void {
-    resetPropMaterialCache();
+    resetPropMaterialCache(this.textures);
     const cast = !this.isSoftwareGl;
 
     // 1. Extended arid terrain beyond the compound so world never floats in a void
@@ -945,6 +951,7 @@ export class FpsEngine {
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
         map: this.textures.desertColor,
+        roughnessMap: this.textures.desertRoughness,
         roughness: 0.96,
         metalness: 0.0,
       }),
@@ -1003,6 +1010,7 @@ export class FpsEngine {
         color: 0xffffff,
         map: this.textures.groundColor,
         bumpMap: this.textures.groundBump,
+        roughnessMap: this.textures.groundRoughness,
         bumpScale: 0.025,
         roughness: 0.86,
         metalness: 0.04,
@@ -1018,6 +1026,7 @@ export class FpsEngine {
       color: 0xffffff,
       map: this.textures.concreteColor,
       bumpMap: this.textures.concreteBump,
+      roughnessMap: this.textures.concreteRoughness,
       bumpScale: 0.035,
       roughness: 0.89,
       metalness: 0.04,
@@ -1025,6 +1034,7 @@ export class FpsEngine {
     const darkConcreteMat = new THREE.MeshStandardMaterial({
       color: 0x5c605e,
       bumpMap: this.textures.concreteBump,
+      roughnessMap: this.textures.concreteRoughness,
       bumpScale: 0.03,
       roughness: 0.9,
       metalness: 0.06,
@@ -1032,11 +1042,14 @@ export class FpsEngine {
     const hazardMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       map: this.textures.hazardColor,
+      roughnessMap: this.textures.paintRoughness,
       roughness: 0.56,
       metalness: 0.1,
     });
     const steelTrimMat = new THREE.MeshStandardMaterial({
       color: 0x383e44,
+      map: this.textures.paintColor,
+      roughnessMap: this.textures.paintRoughness,
       roughness: 0.42,
       metalness: 0.76,
     });
@@ -1203,7 +1216,7 @@ export class FpsEngine {
       [12.2, -6.5, 1.6, 1.24, 1.4],
     ];
     for (const [cx, cz, w, h, d] of crates) {
-      const cr = buildCrateCluster(w, h, d, cast);
+      const cr = buildCrateCluster(w, h, d, this.textures, cast);
       cr.position.set(cx, 0, cz);
       this.scene.add(cr);
       this.addContactShadow(cx, cz, w + 0.6, d + 0.6);
@@ -1223,6 +1236,9 @@ export class FpsEngine {
       new THREE.BoxGeometry(34.0, 3.6, 2.4),
       new THREE.MeshStandardMaterial({ color: 0x6f6554, roughness: 0.96, metalness: 0.02 }),
     );
+    berm.material.map = this.textures.desertColor;
+    berm.material.roughnessMap = this.textures.desertRoughness;
+    berm.material.needsUpdate = true;
     berm.position.set(-4.0, 1.8, -39.5);
     berm.castShadow = cast;
     berm.receiveShadow = true;

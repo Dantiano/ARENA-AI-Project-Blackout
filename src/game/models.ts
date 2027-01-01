@@ -63,6 +63,7 @@ export function buildJerseyBarrier(
     color: 0xffffff,
     map: textures.concreteColor,
     bumpMap: textures.concreteBump,
+    roughnessMap: textures.concreteRoughness,
     bumpScale: 0.03,
     roughness: 0.92,
     metalness: 0.02,
@@ -76,6 +77,7 @@ export function buildJerseyBarrier(
   const capMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: textures.hazardColor,
+    roughnessMap: textures.paintRoughness,
     roughness: 0.56,
     metalness: 0.12,
   });
@@ -85,7 +87,9 @@ export function buildJerseyBarrier(
   // Steel lifting brackets
   const steelMat = new THREE.MeshStandardMaterial({
     color: 0x3b4045,
+    map: textures.paintColor,
     roughness: 0.3,
+    roughnessMap: textures.paintRoughness,
     metalness: 0.85,
     envMapIntensity: 1.0,
   });
@@ -110,19 +114,25 @@ export function buildContainer(
 
   const shellMat = new THREE.MeshStandardMaterial({
     color: tintHex,
+    map: textures.paintColor,
     bumpMap: textures.metalCorrugatedBump,
     bumpScale: 0.045,
+    roughnessMap: textures.paintRoughness,
     roughness: 0.62,
     metalness: 0.42,
   });
   const frameMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(tintHex).multiplyScalar(0.68),
+    map: textures.paintColor,
+    roughnessMap: textures.paintRoughness,
     roughness: 0.38,
     metalness: 0.78,
     envMapIntensity: 1.0,
   });
   const latchMat = new THREE.MeshStandardMaterial({
     color: 0xa4acb3,
+    map: textures.paintColor,
+    roughnessMap: textures.paintRoughness,
     roughness: 0.24,
     metalness: 0.92,
     envMapIntensity: 1.2,
@@ -170,13 +180,38 @@ export function buildCrateCluster(
   w: number,
   h: number,
   d: number,
+  textures: ProceduralTextureSet,
   castShadow = true,
 ): THREE.Group {
   const group = new THREE.Group();
-  const palletMat = new THREE.MeshStandardMaterial({ color: 0x7b6344, roughness: 0.9, metalness: 0.04 });
-  const caseGreen = new THREE.MeshStandardMaterial({ color: 0x45503e, roughness: 0.72, metalness: 0.12 });
-  const caseSand = new THREE.MeshStandardMaterial({ color: 0x8d7b5a, roughness: 0.68, metalness: 0.08 });
-  const metalLatch = new THREE.MeshStandardMaterial({ color: 0x262b30, roughness: 0.32, metalness: 0.86 });
+  const palletMat = new THREE.MeshStandardMaterial({
+    color: 0x7b6344,
+    map: textures.woodColor,
+    roughnessMap: textures.woodRoughness,
+    roughness: 0.9,
+    metalness: 0.04,
+  });
+  const caseGreen = new THREE.MeshStandardMaterial({
+    color: 0x45503e,
+    map: textures.woodColor,
+    roughnessMap: textures.woodRoughness,
+    roughness: 0.72,
+    metalness: 0.12,
+  });
+  const caseSand = new THREE.MeshStandardMaterial({
+    color: 0x8d7b5a,
+    map: textures.woodColor,
+    roughnessMap: textures.woodRoughness,
+    roughness: 0.68,
+    metalness: 0.08,
+  });
+  const metalLatch = new THREE.MeshStandardMaterial({
+    color: 0x262b30,
+    map: textures.paintColor,
+    roughnessMap: textures.paintRoughness,
+    roughness: 0.32,
+    metalness: 0.86,
+  });
 
   // Pallet base
   group.add(makeBox(w, 0.14, d, palletMat, 0, 0.07, 0, castShadow, true));
@@ -211,23 +246,29 @@ export function buildWatchtower(
     color: 0xffffff,
     map: textures.concreteColor,
     bumpMap: textures.concreteBump,
+    roughnessMap: textures.concreteRoughness,
     bumpScale: 0.03,
     roughness: 0.9,
     metalness: 0.05,
   });
   const steelDark = new THREE.MeshStandardMaterial({
     color: 0x323940,
+    map: textures.paintColor,
+    roughnessMap: textures.paintRoughness,
     roughness: 0.42,
     metalness: 0.78,
   });
   const cabinPaint = new THREE.MeshStandardMaterial({
     color: 0x5c645a,
+    map: textures.paintColor,
+    roughnessMap: textures.paintRoughness,
     roughness: 0.72,
     metalness: 0.22,
   });
   const trimHazard = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: textures.hazardColor,
+    roughnessMap: textures.paintRoughness,
     roughness: 0.55,
     metalness: 0.1,
   });
@@ -325,6 +366,8 @@ export function buildReactiveTarget(
   root.rotation.y = spec.yaw;
 
   const baseMat = new THREE.MeshStandardMaterial({ color: 0x2c3136, roughness: 0.48, metalness: 0.78 });
+  baseMat.map = textures.paintColor;
+  baseMat.roughnessMap = textures.paintRoughness;
   // Grounded steel stand base
   root.add(makeBox(0.92, 0.08, 0.64, baseMat, 0, 0.04, 0, false, true));
 
@@ -338,11 +381,14 @@ export function buildReactiveTarget(
   const plateMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     map: textures.targetFront,
+    roughnessMap: textures.paintRoughness,
     roughness: 0.52,
     metalness: 0.25,
   });
   const headMat = new THREE.MeshStandardMaterial({
     color: 0xd98a2b,
+    map: textures.paintColor,
+    roughnessMap: textures.paintRoughness,
     roughness: 0.42,
     metalness: 0.3,
   });
@@ -790,13 +836,44 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
 
 // --- Shared lightweight material palette for tactical props, vehicles, squad, and K-9 ---
 let _propMats: Record<string, THREE.MeshStandardMaterial> = {};
-export function resetPropMaterialCache(): void {
+let _propTextures: ProceduralTextureSet | null = null;
+
+export function resetPropMaterialCache(textures?: ProceduralTextureSet): void {
   _propMats = {};
+  _propTextures = textures ?? null;
 }
+
+function applyPropTexture(key: string, material: THREE.MeshStandardMaterial): void {
+  if (!_propTextures) return;
+
+  const paintMetalKeys = new Set([
+    'drumOlive', 'drumRust', 'drumBlue', 'drumRim',
+    'humveeOlive', 'humveeDark', 'humveeSteel', 'humveeTire',
+    'genYellow', 'genSteel', 'fenceSteel', 'fenceWire',
+    'opGun', 'opHelmet', 'opRadio', 'opHeadset',
+  ]);
+  const fabricKeys = new Set([
+    'bagLight', 'bagDark',
+    'opMulticam', 'opFlight', 'opVest', 'opBoot', 'opGhillie',
+    'opPouch', 'opBalaclava', 'opShemagh', 'k9Tan', 'k9Mask', 'k9Harness',
+  ]);
+
+  if (paintMetalKeys.has(key)) {
+    material.map = _propTextures.paintColor;
+    material.roughnessMap = key === 'humveeTire' ? _propTextures.fabricRoughness : _propTextures.paintRoughness;
+    material.needsUpdate = true;
+  } else if (fabricKeys.has(key)) {
+    material.map = _propTextures.fabricColor;
+    material.roughnessMap = _propTextures.fabricRoughness;
+    material.needsUpdate = true;
+  }
+}
+
 function getPropMat(key: string, params: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
   let m = _propMats[key];
   if (!m) {
     m = new THREE.MeshStandardMaterial(params);
+    applyPropTexture(key, m);
     _propMats[key] = m;
   }
   return m;
