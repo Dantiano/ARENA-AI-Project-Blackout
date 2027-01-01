@@ -173,6 +173,30 @@ function hasOverheadClearance(
   return true;
 }
 
+function isLandingBlockedAt(
+  x: number,
+  footY: number,
+  z: number,
+  radius: number,
+  height: number,
+  colliders: readonly ColliderBox[],
+  supportBoxId: string,
+): boolean {
+  const headY = footY + height;
+  for (let i = 0; i < colliders.length; i++) {
+    const collider = colliders[i];
+    if (collider.id === supportBoxId) continue;
+    if (collider.maxY <= footY - 0.01 || collider.minY >= headY - 0.01) continue;
+
+    const closestX = Math.max(collider.minX, Math.min(x, collider.maxX));
+    const closestZ = Math.max(collider.minZ, Math.min(z, collider.maxZ));
+    const dx = x - closestX;
+    const dz = z - closestZ;
+    if (dx * dx + dz * dz < radius * radius) return true;
+  }
+  return false;
+}
+
 /**
  * Push a vertical cylinder (footY .. footY + height, radius) horizontally out of solid AABBs.
  * Runs two relaxation passes so corners between two adjacent barriers never leak the player through.
@@ -254,7 +278,7 @@ export function getSupportHeightAt(
 
   for (let i = 0; i < colliders.length; i++) {
     const c = colliders[i];
-    if (c.maxY > maxReach || c.maxY < -1) continue;
+    if (c.maxY > maxReach) continue;
     const closestX = Math.max(c.minX, Math.min(x, c.maxX));
     const closestZ = Math.max(c.minZ, Math.min(z, c.maxZ));
     const dx = x - closestX;
@@ -285,7 +309,7 @@ export function getSupportSurfaceAt(
 
   for (let i = 0; i < colliders.length; i++) {
     const c = colliders[i];
-    if (c.maxY > maxReach || c.maxY < -1) continue;
+    if (c.maxY > maxReach) continue;
     const closestX = Math.max(c.minX, Math.min(x, c.maxX));
     const closestZ = Math.max(c.minZ, Math.min(z, c.maxZ));
     const dx = x - closestX;
@@ -365,6 +389,20 @@ export function detectMantleLedge(
     }
     if (boxDepthZ < PLAYER_METRICS.radius * 1.4 && Math.abs(forwardZ) >= Math.abs(forwardX)) {
       finalZ = (c.minZ + c.maxZ) * 0.5;
+    }
+
+    if (
+      isLandingBlockedAt(
+        finalX,
+        c.maxY,
+        finalZ,
+        PLAYER_METRICS.radius * 0.85,
+        PLAYER_METRICS.heightCrouch,
+        colliders,
+        c.id,
+      )
+    ) {
+      continue;
     }
 
     // Must clear crouch height above the ledge

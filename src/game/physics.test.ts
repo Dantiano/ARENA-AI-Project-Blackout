@@ -5,8 +5,10 @@ import {
   computeTargetFov,
   createInitialPlayerState,
   detectMantleLedge,
+  getSupportHeightAt,
   getRampHeightAt,
   intersectRayAabb,
+  MAX_DT,
   PLAYER_METRICS,
   raycastClosestBox,
   stepPlayer,
@@ -134,6 +136,70 @@ test('ray-AABB intersection returns closest hit and surface normal', () => {
   const closest = raycastClosestBox({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: -1 }, [far, near], 50);
   assert.ok(closest);
   assert.equal(closest.boxId, 'near');
+});
+
+test('mantle does not target a position occupied by another collider', () => {
+  const target: ColliderBox = {
+    id: 'mantle-target',
+    label: 'Mantle Target',
+    minX: -2,
+    maxX: 2,
+    minY: 0,
+    maxY: 1,
+    minZ: -2,
+    maxZ: -1,
+  };
+  const overlap: ColliderBox = {
+    id: 'mantle-blocker',
+    label: 'Mantle Blocker',
+    minX: -1,
+    maxX: 1,
+    minY: 0,
+    maxY: 1,
+    minZ: -1.2,
+    maxZ: -0.4,
+  };
+  const player = createInitialPlayerState({ x: 0, y: 0, z: -0.55, yaw: 0, pitch: 0 });
+
+  assert.equal(detectMantleLedge(player, [target, overlap]), null);
+});
+
+test('support ignores colliders entirely below the implicit ground plane', () => {
+  const belowGround: ColliderBox = {
+    id: 'below-ground',
+    label: 'Below Ground',
+    minX: -1,
+    maxX: 1,
+    minY: -2,
+    maxY: -1,
+    minZ: -1,
+    maxZ: 1,
+  };
+
+  assert.equal(getSupportHeightAt(0, -1.2, 0, PLAYER_METRICS.radius, [belowGround], []), 0);
+});
+
+test('substepped horizontal collision prevents tunneling through a thin wall', () => {
+  const thinWall: ColliderBox = {
+    id: 'thin-wall',
+    label: 'Thin Wall',
+    minX: -5,
+    maxX: 5,
+    minY: 0,
+    maxY: 3,
+    minZ: -1.2,
+    maxZ: -1.1,
+  };
+  const player = createInitialPlayerState({ x: 0, y: 0, z: -0.7, yaw: 0, pitch: 0 });
+  player.velocity.z = -14.8;
+
+  const result = stepPlayer(player, IDLE_INPUT, MAX_DT, [thinWall], []);
+
+  assert.equal(result.collided, true);
+  assert.ok(
+    player.position.z >= thinWall.maxZ + PLAYER_METRICS.radius - 0.001,
+    `Player tunneled through thin wall: z=${player.position.z}`,
+  );
 });
 
 test('sprinting crouch triggers tactical slide boost and decays cleanly', () => {
