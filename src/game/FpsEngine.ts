@@ -611,7 +611,7 @@ export class FpsEngine {
   }
 
   private getTargetExposure(): number {
-    return 1.08 * this.settings.brightness;
+    return 0.98 * this.settings.brightness;
   }
 
   private getTargetFogDensity(): number {
@@ -878,12 +878,12 @@ export class FpsEngine {
 
   private setupLighting(): void {
     // Cool slate-blue sky vs muted arid-concrete ground bounce
-    const hemi = new THREE.HemisphereLight(0xd2dde6, 0x625a4c, 0.92);
+    const hemi = new THREE.HemisphereLight(0xd2dde6, 0x625a4c, 0.76);
     hemi.position.set(0, 60, 0);
     this.scene.add(hemi);
 
     // Warm late-afternoon directional sun key light
-    const sun = new THREE.DirectionalLight(0xffecd1, 2.15);
+    const sun = new THREE.DirectionalLight(0xffecd1, 1.82);
     sun.position.set(42, 58, 28);
     sun.castShadow = this.shouldCastShadows();
     sun.shadow.mapSize.width = this.getShadowMapSize();
@@ -901,7 +901,7 @@ export class FpsEngine {
     this.scene.add(sun);
 
     // Subtle cool rim/fill light from opposite side for depth readability on dark steel
-    const rim = new THREE.DirectionalLight(0x88a4bc, 0.65);
+    const rim = new THREE.DirectionalLight(0x88a4bc, 0.52);
     rim.position.set(-38, 24, -40);
     this.scene.add(rim);
   }

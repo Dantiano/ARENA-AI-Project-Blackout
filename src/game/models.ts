@@ -5,8 +5,8 @@ import type { ProceduralTextureSet } from './textures';
 
 function roundedBoxGeometry(w: number, h: number, d: number): THREE.BoxGeometry {
   const smallestSide = Math.max(0.004, Math.min(Math.abs(w), Math.abs(h), Math.abs(d)));
-  const radius = smallestSide * 0.1;
-  const segments = Math.max(w, h, d) < 0.8 ? 2 : 1;
+  const radius = smallestSide * 0.16;
+  const segments = Math.max(w, h, d) < 0.8 ? 3 : 2;
   return new RoundedBoxGeometry(w, h, d, segments, radius);
 }
 
@@ -1067,7 +1067,6 @@ export function buildOperatorFigure(role: OperatorRole, castShadow = true): THRE
   const flightSuit = getPropMat('opFlight', { color: 0x4b5346, roughness: 0.86, metalness: 0.08 });
   const vestMat = getPropMat('opVest', { color: 0x464538, roughness: 0.82, metalness: 0.14 });
   const bootMat = getPropMat('opBoot', { color: 0x3a3228, roughness: 0.88, metalness: 0.06 });
-  const skinMat = getPropMat('opSkin', { color: 0xbd9374, roughness: 0.72, metalness: 0.02 });
   const gunMat = getPropMat('opGun', { color: 0x22262a, roughness: 0.34, metalness: 0.84 });
   const ghillieMat = getPropMat('opGhillie', { color: 0x4c5238, roughness: 0.96, metalness: 0.02 });
   const beretMat = getPropMat('opBeret', { color: 0x7b1e24, roughness: 0.84, metalness: 0.04 });
@@ -1083,84 +1082,114 @@ export function buildOperatorFigure(role: OperatorRole, castShadow = true): THRE
 
   const bodyMat = role === 'pilot' ? flightSuit : multicam;
   const heavyScale = role === 'heavy' ? 1.14 : 1.0;
+  const addCapsule = (
+    radius: number,
+    length: number,
+    material: THREE.Material,
+    x: number,
+    y: number,
+    z: number,
+    rotation: [number, number, number] = [0, 0, 0],
+    depthScale = 1,
+    receive = true,
+  ): THREE.Mesh => {
+    const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius * heavyScale, length, 6, 16), material);
+    mesh.position.set(x, y, z);
+    mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
+    mesh.scale.z = depthScale;
+    mesh.castShadow = castShadow;
+    mesh.receiveShadow = receive;
+    group.add(mesh);
+    return mesh;
+  };
 
-  // Boots & legs
-  for (const sx of [-0.14, 0.14]) {
-    group.add(makeBox(0.16, 0.14, 0.28, bootMat, sx, 0.07, 0.04, castShadow, true));
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.088 * heavyScale, 0.58, 4, 12), bodyMat);
-    leg.position.set(sx, 0.52, 0);
-    leg.castShadow = castShadow;
-    leg.receiveShadow = true;
-    group.add(leg);
-    // Knee pad
-    group.add(makeBox(0.12, 0.12, 0.06, vestMat, sx, 0.5, 0.11 * heavyScale, false, false));
+  // Boots & organic legs
+  for (const sx of [-0.13, 0.13]) {
+    group.add(makeBox(0.15, 0.13, 0.28, bootMat, sx, 0.07, 0.04, castShadow, true));
+    addCapsule(0.086, 0.62, bodyMat, sx, 0.5, 0);
+    group.add(makeBox(0.115, 0.105, 0.055, vestMat, sx, 0.5, 0.105 * heavyScale, false, false));
   }
 
-  // Torso & plate carrier vest
-  group.add(makeBox(0.46 * heavyScale, 0.58, 0.28 * heavyScale, bodyMat, 0, 1.18, 0, castShadow, true));
-  group.add(makeBox(0.44 * heavyScale, 0.44, 0.34 * heavyScale, vestMat, 0, 1.2, 0.02, castShadow, true));
+  // Human trunk: hips and chest are continuous rounded masses, not one flat slab
+  addCapsule(0.175, 0.1, bodyMat, 0, 0.95, 0, [0, 0, 0], 0.8);
+  addCapsule(0.2, 0.22, bodyMat, 0, 1.21, 0, [0, 0, 0], 0.76);
 
-  // MOLLE magazine pouches on the chest rig (3 across, USEC style)
-  group.add(makeBox(0.09, 0.13, 0.06, pouchMat, -0.12, 1.16, 0.2, castShadow, true));
-  group.add(makeBox(0.09, 0.13, 0.06, pouchMat, 0, 1.16, 0.21, castShadow, true));
-  group.add(makeBox(0.09, 0.13, 0.06, pouchMat, 0.12, 1.16, 0.2, castShadow, true));
-  group.add(makeBox(0.4, 0.025, 0.04, pouchMat, 0, 1.27, 0.19, false, false));
-  group.add(makeBox(0.4, 0.025, 0.04, pouchMat, 0, 1.1, 0.19, false, false));
+  // Compact plate carrier over the organic chest
+  const vest = new THREE.Mesh(new RoundedBoxGeometry(0.4 * heavyScale, 0.42, 0.22 * heavyScale, 3, 0.07), vestMat);
+  vest.position.set(0, 1.19, 0.025);
+  vest.castShadow = castShadow;
+  vest.receiveShadow = true;
+  group.add(vest);
 
-  // Shoulder radio with whip antenna (right shoulder)
-  group.add(makeBox(0.05, 0.1, 0.04, radioMat, 0.17, 1.38, -0.1, castShadow, true));
-  const antenna = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.006, 0.004, 0.28, 4),
-    radioMat,
-  );
-  antenna.position.set(0.17, 1.52, -0.1);
+  // MOLLE magazine pouches on the chest rig
+  for (const sx of [-0.115, 0, 0.115]) {
+    group.add(makeBox(0.085, 0.125, 0.06, pouchMat, sx, 1.15, 0.175, castShadow, true));
+  }
+  group.add(makeBox(0.35, 0.022, 0.035, pouchMat, 0, 1.27, 0.165, false, false));
+  group.add(makeBox(0.35, 0.022, 0.035, pouchMat, 0, 1.1, 0.165, false, false));
+
+  // Shoulder radio with whip antenna
+  group.add(makeBox(0.05, 0.095, 0.04, radioMat, 0.16, 1.37, -0.08, castShadow, true));
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.004, 0.28, 6), radioMat);
+  antenna.position.set(0.16, 1.52, -0.08);
   antenna.rotation.z = 0.08;
   group.add(antenna);
 
-  // Role-specific backpack / cape / cross patch
+  // Rounded role gear (no full-width rectangular shells)
   if (role === 'heavy' || role === 'medic') {
-    group.add(makeBox(0.38, 0.48, 0.22, vestMat, 0, 1.22, -0.24, castShadow, true));
+    addCapsule(0.15, 0.24, vestMat, 0, 1.2, -0.19, [Math.PI / 2, 0, 0], 1, true);
   }
   if (role === 'medic') {
-    // Iconic white chest cross patch
-    group.add(makeBox(0.12, 0.04, 0.02, medicPatch, 0, 1.32, 0.2, false, false));
-    group.add(makeBox(0.04, 0.12, 0.02, medicPatch, 0, 1.32, 0.2, false, false));
+    group.add(makeBox(0.1, 0.038, 0.018, medicPatch, 0, 1.31, 0.14, false, false));
+    group.add(makeBox(0.038, 0.1, 0.018, medicPatch, 0, 1.31, 0.14, false, false));
   }
   if (role === 'sniper') {
-    // Ghillie mantle & shoulder cloak draping
-    group.add(makeBox(0.62, 0.74, 0.42, ghillieMat, 0, 1.26, -0.06, castShadow, true));
-    group.add(makeBox(0.34, 0.32, 0.34, ghillieMat, 0, 1.66, -0.02, castShadow, true));
+    for (let i = 0; i < 10; i++) {
+      const angle = (i / 10) * Math.PI * 2;
+      addCapsule(
+        0.055 + (i % 3) * 0.012,
+        0.18,
+        ghillieMat,
+        Math.cos(angle) * 0.22,
+        1.12 + ((i % 4) - 1) * 0.1,
+        -0.08 + Math.sin(angle) * 0.08,
+        [0.3 * Math.sin(angle), 0, 0.3 * Math.cos(angle)],
+        1,
+        true,
+      );
+    }
   }
 
-  // Arms angled holding weapon across chest
+  // Arms in a natural ready pose with rounded shoulders and gloves
   const handMat = role === 'medic' ? nitrileGlove : vestMat;
-  for (const sx of [-0.29 * heavyScale, 0.29 * heavyScale]) {
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.072 * heavyScale, 0.38, 4, 10), bodyMat);
-    arm.position.set(sx, 1.2, 0.08);
-    arm.rotation.z = sx < 0 ? 0.07 : -0.07;
-    arm.castShadow = castShadow;
-    arm.receiveShadow = true;
-    group.add(arm);
+  for (const sx of [-0.25 * heavyScale, 0.25 * heavyScale]) {
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.082 * heavyScale, 16, 12), bodyMat);
+    shoulder.position.set(sx, 1.38, 0.03);
+    shoulder.castShadow = castShadow;
+    shoulder.receiveShadow = true;
+    group.add(shoulder);
+    addCapsule(0.064, 0.2, bodyMat, sx + (sx < 0 ? -0.01 : 0.01), 1.2, 0.08, [0.15, 0, sx < 0 ? 0.14 : -0.14], 1);
+    addCapsule(0.056, 0.16, bodyMat, sx * 0.62, 1.06, 0.19, [0.35, 0, sx < 0 ? 0.3 : -0.3], 1);
   }
-  group.add(makeBox(0.11, 0.11, 0.12, handMat, -0.14, 1.12, 0.25, false, false));
-  group.add(makeBox(0.11, 0.11, 0.12, handMat, 0.12, 1.1, 0.22, false, false));
+  group.add(makeBox(0.095, 0.095, 0.1, handMat, -0.13, 1.1, 0.23, false, false));
+  group.add(makeBox(0.095, 0.095, 0.1, handMat, 0.115, 1.08, 0.2, false, false));
 
   // Head & headgear
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 16), balaclavaMat);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.122, 20, 16), balaclavaMat);
   head.position.set(0, 1.62, 0);
+  head.scale.set(0.94, 1.05, 0.98);
   head.castShadow = castShadow;
   head.receiveShadow = true;
   group.add(head);
-  // Shemagh scarf wrapped around the neck
-  const scarf = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.145, 0.14, 16), shemaghMat);
+  const scarf = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.14, 18), shemaghMat);
   scarf.position.set(0, 1.45, 0.015);
   scarf.rotation.x = 0.04;
   scarf.castShadow = false;
   scarf.receiveShadow = true;
   group.add(scarf);
   if (role !== 'pilot') {
-    for (const sx of [-0.135, 0.135]) {
-      const earcup = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), headsetMat);
+    for (const sx of [-0.128, 0.128]) {
+      const earcup = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), headsetMat);
       earcup.position.set(sx, 1.62, 0);
       earcup.castShadow = false;
       group.add(earcup);
@@ -1168,52 +1197,47 @@ export function buildOperatorFigure(role: OperatorRole, castShadow = true): THRE
   }
   if (role === 'leader') {
     // Iconic red beret + beard
-    group.add(makeBox(0.24, 0.1, 0.14, gunMat, 0, 1.54, 0.06, false, false));
-    const beret = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 10), beretMat);
+    group.add(makeBox(0.2, 0.08, 0.12, gunMat, 0, 1.54, 0.06, false, false));
+    const beret = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 12), beretMat);
     beret.position.set(0.01, 1.71, 0.01);
-    beret.scale.set(1.05, 0.52, 1);
+    beret.scale.set(1.06, 0.5, 1);
     beret.castShadow = castShadow;
     group.add(beret);
   } else if (role === 'pilot') {
-    // Flight helmet + tinted visor
-    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 14), helmetMat);
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.148, 20, 16), helmetMat);
     helmet.position.set(0, 1.66, 0);
     helmet.scale.set(1, 1.08, 1.05);
     helmet.castShadow = castShadow;
     helmet.receiveShadow = true;
     group.add(helmet);
-    group.add(makeBox(0.24, 0.11, 0.08, visorMat, 0, 1.65, 0.13, false, false));
+    group.add(makeBox(0.22, 0.1, 0.07, visorMat, 0, 1.65, 0.12, false, false));
   } else if (role === 'medic') {
-    // Tactical patrol cap
-    group.add(makeBox(0.25, 0.09, 0.28, multicam, 0, 1.74, 0.04, castShadow, true));
+    group.add(makeBox(0.23, 0.08, 0.26, multicam, 0, 1.74, 0.04, castShadow, true));
   } else if (role === 'heavy') {
-    // Full ballistic visor helmet + goggles
-    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.155, 18, 14), helmetMat);
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.152, 20, 16), helmetMat);
     helmet.position.set(0, 1.66, 0);
     helmet.scale.set(1, 1.06, 1.08);
     helmet.castShadow = castShadow;
     helmet.receiveShadow = true;
     group.add(helmet);
-    group.add(makeBox(0.24, 0.1, 0.06, visorMat, 0, 1.66, 0.15, false, false));
+    group.add(makeBox(0.22, 0.09, 0.055, visorMat, 0, 1.66, 0.14, false, false));
   } else if (role === 'specialist') {
-    // Spec ops helmet + sunglasses + headset
-    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 14), helmetMat);
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.138, 20, 16), helmetMat);
     helmet.position.set(0, 1.7, 0);
     helmet.scale.set(1, 0.92, 1.05);
     helmet.castShadow = castShadow;
     helmet.receiveShadow = true;
     group.add(helmet);
-    group.add(makeBox(0.2, 0.06, 0.05, visorMat, 0, 1.64, 0.12, false, false));
+    group.add(makeBox(0.18, 0.055, 0.045, visorMat, 0, 1.64, 0.11, false, false));
   }
 
   // Carried weapon silhouette across chest
   const wLen = role === 'sniper' ? 1.05 : role === 'heavy' ? 0.92 : 0.72;
-  const wMesh = makeBox(0.06, 0.11, wLen, gunMat, 0.02, 1.12, 0.24, castShadow, true);
+  const wMesh = makeBox(0.055, 0.095, wLen, gunMat, 0.02, 1.1, 0.22, castShadow, true);
   wMesh.rotation.set(0.18, 1.18, 0);
   group.add(wMesh);
   if (role === 'heavy') {
-    // Green LMG ammo box hanging below receiver
-    group.add(makeBox(0.12, 0.14, 0.16, flightSuit, 0.06, 1.02, 0.28, false, false));
+    group.add(makeBox(0.11, 0.13, 0.15, flightSuit, 0.06, 1.0, 0.26, false, false));
   }
 
   return group;

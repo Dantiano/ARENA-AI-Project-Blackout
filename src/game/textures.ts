@@ -102,10 +102,10 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
 
   // 2. Outer desert / arid soil ground extending to horizon
   const [dCanvas, dCtx] = createCanvas(256);
-  dCtx.fillStyle = '#8a7d67';
+  dCtx.fillStyle = '#6f6552';
   dCtx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 3000; i++) {
-    const r = 120 + Math.floor((rand() - 0.5) * 34);
+    const r = 94 + Math.floor((rand() - 0.5) * 26);
     const g = Math.floor(r * 0.9);
     const b = Math.floor(r * 0.72);
     dCtx.fillStyle = `rgb(${r},${g},${b})`;
