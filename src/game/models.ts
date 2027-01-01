@@ -56,8 +56,8 @@ export function buildJerseyBarrier(
     map: textures.concreteColor,
     bumpMap: textures.concreteBump,
     bumpScale: 0.03,
-    roughness: 0.88,
-    metalness: 0.05,
+    roughness: 0.92,
+    metalness: 0.02,
   });
   const body = new THREE.Mesh(bodyGeo, concreteMat);
   body.castShadow = castShadow;
@@ -103,8 +103,8 @@ export function buildContainer(
     color: tintHex,
     bumpMap: textures.metalCorrugatedBump,
     bumpScale: 0.045,
-    roughness: 0.68,
-    metalness: 0.35,
+    roughness: 0.62,
+    metalness: 0.42,
   });
   const frameMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(tintHex).multiplyScalar(0.68),

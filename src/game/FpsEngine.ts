@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FpsAudio } from './audio';
 import { PROVING_GROUND_LEVEL } from './levelData';
 import {
@@ -265,6 +271,10 @@ export class FpsEngine {
   private playerDead = false;
   private playerDeathTimerSec = 0;
   private nearMissSec = 0;
+  private composer: EffectComposer | null = null;
+  private bloomPass: UnrealBloomPass | null = null;
+  private smaaPass: SMAAPass | null = null;
+  private vignettePass: ShaderPass | null = null;
 
   constructor(mountEl: HTMLElement, callbacks: FpsEngineCallbacks, autostart = false) {
     this.mountEl = mountEl;
@@ -323,10 +333,15 @@ export class FpsEngine {
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environment = envTex;
     this.weaponScene.environment = envTex;
+    this.scene.environmentIntensity = 0.72;
+    this.weaponScene.environmentIntensity = 0.85;
     pmrem.dispose();
 
     // Procedural PBR textures
     this.textures = createProceduralTextures(this.renderer.capabilities.getMaxAnisotropy());
+
+    // Post-processing pipeline
+    this.setupPostProcessing(width, height);
 
     // Build sky, lighting, compound geometry, viewmodels, and VFX pools
     this.setupLighting();
@@ -1316,6 +1331,61 @@ export class FpsEngine {
     }
   }
 
+  private setupPostProcessing(width: number, height: number): void {
+    if (this.isSoftwareGl) return;
+
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.setSize(width, height);
+    this.composer.setPixelRatio(this.getTargetPixelRatio());
+
+    const renderPass = new RenderPass(this.scene, this.camera);
+    this.composer.addPass(renderPass);
+
+    this.bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(width, height),
+      0.55,
+      0.4,
+      0.85,
+    );
+    this.composer.addPass(this.bloomPass);
+
+    const vignetteShader = {
+      uniforms: {
+        tDiffuse: { value: null as THREE.Texture | null },
+        offset: { value: 1.15 },
+        darkness: { value: 0.45 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform float offset;
+        uniform float darkness;
+        varying vec2 vUv;
+        void main() {
+          vec4 color = texture2D(tDiffuse, vUv);
+          float dist = distance(vUv, vec2(0.5, 0.5));
+          float vignette = smoothstep(0.2, 0.85, dist * offset);
+          color.rgb *= mix(1.0, 1.0 - darkness, vignette);
+          gl_FragColor = color;
+        }
+      `,
+    };
+    this.vignettePass = new ShaderPass(vignetteShader);
+    this.composer.addPass(this.vignettePass);
+
+    this.smaaPass = new SMAAPass();
+    this.composer.addPass(this.smaaPass);
+
+    const outputPass = new OutputPass();
+    this.composer.addPass(outputPass);
+  }
+
   private setupFxPools(): void {
     // Tracer pool (6 reusable lines)
     for (let i = 0; i < 6; i++) {
@@ -1465,16 +1535,22 @@ export class FpsEngine {
     }
 
     this.updateFx(dt);
-    this.renderer.clear();
-    this.renderer.render(this.scene, this.camera);
+    if (this.composer) {
+      this.composer.render();
+      this.renderer.clearDepth();
+      if (this.weaponRoot.visible) {
+        this.renderer.render(this.weaponScene, this.weaponCamera);
+      }
+    } else {
+      this.renderer.clear();
+      this.renderer.render(this.scene, this.camera);
+      if (this.weaponRoot.visible) {
+        this.renderer.clearDepth();
+        this.renderer.render(this.weaponScene, this.weaponCamera);
+      }
+    }
     let totalDc = this.renderer.info.render.calls;
     let totalTris = this.renderer.info.render.triangles;
-    if (this.weaponRoot.visible) {
-      this.renderer.clearDepth();
-      this.renderer.render(this.weaponScene, this.weaponCamera);
-      totalDc += this.renderer.info.render.calls;
-      totalTris += this.renderer.info.render.triangles;
-    }
     this.lastTotalDrawCalls = totalDc;
     this.lastTotalTriangles = totalTris;
 
@@ -2433,6 +2509,13 @@ export class FpsEngine {
     this.weaponCamera.aspect = aspect;
     this.weaponCamera.updateProjectionMatrix();
     this.renderer.setSize(width, height, false);
+    if (this.composer) {
+      this.composer.setSize(width, height);
+      this.composer.setPixelRatio(this.getTargetPixelRatio());
+    }
+    if (this.bloomPass) {
+      this.bloomPass.resolution.set(width, height);
+    }
   }
 
   private syncBodyDataset(): void {
