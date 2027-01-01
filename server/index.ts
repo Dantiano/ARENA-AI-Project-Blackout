@@ -110,11 +110,9 @@ wss.on('connection', (ws: WebSocket) => {
     switch (msg.type as ServerMessageType) {
       case 'state': {
         const state = msg.payload as PlayerNetState;
-        // Anti-cheat: validate player speed
         if (state.x !== undefined && state.z !== undefined) {
           broadcast({ type: 'state', payload: state, tick: matchTick }, ws);
         }
-        broadcast({ type: 'state', payload: state, tick: matchTick }, ws);
         break;
       }
       case 'shot': {
