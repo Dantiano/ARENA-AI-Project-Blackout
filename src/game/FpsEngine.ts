@@ -293,7 +293,7 @@ export class FpsEngine {
 
     // Renderer (autoClear disabled so weaponScene renders in a depth-cleared pass with zero wall clipping)
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl,
+      antialias: false,
       powerPreference: 'high-performance',
     });
     this.renderer.autoClear = false;
@@ -1336,8 +1336,17 @@ export class FpsEngine {
   private setupPostProcessing(width: number, height: number): void {
     if (this.isSoftwareGl) return;
 
-    this.composer = new EffectComposer(this.renderer);
-    this.composer.setSize(width, height);
+    // Enable 4x MSAA on the composer's render targets (WebGL2 only) so the
+    // scene's geometric edges are anti-aliased before post-processing passes.
+    // Without this, hardware MSAA from the renderer's default framebuffer is
+    // discarded once the scene renders into the composer's non-multisampled
+    // targets, causing severe aliasing on polygon edges.
+    const composerTarget = new THREE.WebGLRenderTarget(width, height, {
+      type: THREE.HalfFloatType,
+      samples: 4,
+    });
+    composerTarget.texture.name = 'EffectComposer.MSAART';
+    this.composer = new EffectComposer(this.renderer, composerTarget);
     this.composer.setPixelRatio(this.getTargetPixelRatio());
 
     const renderPass = new RenderPass(this.scene, this.camera);
@@ -1459,8 +1468,10 @@ export class FpsEngine {
     this.gradingPass = new ShaderPass(gradingShader);
     this.composer.addPass(this.gradingPass);
 
-    this.smaaPass = new SMAAPass();
-    this.composer.addPass(this.smaaPass);
+    // MSAA (samples: 4) on the composer target handles geometric AA.
+    // Stacking SMAA on top causes unnecessary blur — disabled intentionally.
+    // this.smaaPass = new SMAAPass();
+    // this.composer.addPass(this.smaaPass);
 
     const outputPass = new OutputPass();
     this.composer.addPass(outputPass);
