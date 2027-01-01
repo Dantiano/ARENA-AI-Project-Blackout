@@ -10,6 +10,7 @@ import { TitleScreen } from './components/TitleScreen';
 import { TouchControls } from './components/TouchControls';
 import { FpsEngine } from './game/FpsEngine';
 import { PROVING_GROUND_LEVEL } from './game/levelData';
+import { PORT_SECTOR_LEVEL } from './game/levelDataMultiplayer';
 import type { GameSettings, HudSnapshot, WeaponId } from './game/types';
 
 function shouldEnableTouchByDefault(): boolean {
@@ -59,7 +60,11 @@ export default function App() {
 
   const handleStart = useCallback(() => engineRef.current?.startGame(), []);
   const handleMultiplayer = useCallback(() => {
+    // Switch to the multiplayer map and connect to the ws server
     engineRef.current?.startGame();
+    const url = new URL(window.location.href);
+    url.searchParams.set('map', 'porto');
+    window.history.replaceState(null, '', url.toString());
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${proto}//${window.location.hostname}:3001`;
     try {
@@ -147,7 +152,7 @@ export default function App() {
         <>
           <GameHud
             hud={hud}
-            minimap={PROVING_GROUND_LEVEL.minimap}
+            minimap={hud.sectorName.includes('Porto') ? PORT_SECTOR_LEVEL.minimap : PROVING_GROUND_LEVEL.minimap}
             touchEnabled={touchEnabled}
             isFullscreen={isFullscreen}
             onToggleMute={handleToggleMute}

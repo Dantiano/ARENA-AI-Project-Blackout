@@ -8,6 +8,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FpsAudio } from './audio';
 import { PROVING_GROUND_LEVEL } from './levelData';
+import { PORT_SECTOR_LEVEL } from './levelDataMultiplayer';
 import {
   buildBarbedFence,
   buildContainer,
@@ -143,7 +144,7 @@ function detectSoftwareGl(): boolean {
 export class FpsEngine {
   private readonly mountEl: HTMLElement;
   private readonly callbacks: FpsEngineCallbacks;
-  private readonly level: LevelDefinition = PROVING_GROUND_LEVEL;
+  private readonly level: LevelDefinition;
   private readonly isSoftwareGl: boolean;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
@@ -282,6 +283,8 @@ export class FpsEngine {
     this.mountEl = mountEl;
     this.callbacks = callbacks;
     this.isSoftwareGl = detectSoftwareGl();
+    const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+    this.level = params.get('map') === 'porto' ? PORT_SECTOR_LEVEL : PROVING_GROUND_LEVEL;
 
     this.player = createInitialPlayerState(this.level.spawn);
     this.inventory = createWeaponInventory();
