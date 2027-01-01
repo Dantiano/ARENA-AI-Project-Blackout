@@ -77,8 +77,9 @@ export function buildJerseyBarrier(
   // Steel lifting brackets
   const steelMat = new THREE.MeshStandardMaterial({
     color: 0x3b4045,
-    roughness: 0.35,
-    metalness: 0.82,
+    roughness: 0.3,
+    metalness: 0.85,
+    envMapIntensity: 1.0,
   });
   group.add(makeBox(0.18, 0.08, 0.12, steelMat, -length * 0.34, 1.08, 0, false, true));
   group.add(makeBox(0.18, 0.08, 0.12, steelMat, length * 0.34, 1.08, 0, false, true));
@@ -108,13 +109,15 @@ export function buildContainer(
   });
   const frameMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(tintHex).multiplyScalar(0.68),
-    roughness: 0.42,
-    metalness: 0.72,
+    roughness: 0.38,
+    metalness: 0.78,
+    envMapIntensity: 1.0,
   });
   const latchMat = new THREE.MeshStandardMaterial({
     color: 0xa4acb3,
-    roughness: 0.28,
-    metalness: 0.9,
+    roughness: 0.24,
+    metalness: 0.92,
+    envMapIntensity: 1.2,
   });
 
   // Main corrugated shell
@@ -369,23 +372,27 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
 
   const gunmetal = new THREE.MeshStandardMaterial({
     color: 0x262b30,
-    roughness: 0.28,
-    metalness: 0.88,
+    roughness: 0.22,
+    metalness: 0.92,
+    envMapIntensity: 1.15,
   });
   const polymer = new THREE.MeshStandardMaterial({
     color: 0x1b1e21,
-    roughness: 0.78,
-    metalness: 0.08,
+    roughness: 0.82,
+    metalness: 0.04,
+    envMapIntensity: 0.65,
   });
   const tanAccent = new THREE.MeshStandardMaterial({
     color: 0x6e624d,
-    roughness: 0.7,
-    metalness: 0.14,
+    roughness: 0.74,
+    metalness: 0.1,
+    envMapIntensity: 0.7,
   });
   const opticGlass = new THREE.MeshStandardMaterial({
     color: 0x1c2b33,
-    roughness: 0.08,
-    metalness: 0.9,
+    roughness: 0.04,
+    metalness: 0.95,
+    envMapIntensity: 1.4,
     transparent: true,
     opacity: 0.55,
   });
@@ -402,18 +409,21 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
 
   const gloveMat = new THREE.MeshStandardMaterial({
     color: 0x262925,
-    roughness: 0.86,
-    metalness: 0.06,
+    roughness: 0.88,
+    metalness: 0.03,
+    envMapIntensity: 0.5,
   });
   const knuckleMat = new THREE.MeshStandardMaterial({
     color: 0x1a1c1e,
-    roughness: 0.5,
-    metalness: 0.35,
+    roughness: 0.44,
+    metalness: 0.4,
+    envMapIntensity: 0.8,
   });
   const sleeveMat = new THREE.MeshStandardMaterial({
     color: 0x4b4e3f,
-    roughness: 0.92,
-    metalness: 0.04,
+    roughness: 0.94,
+    metalness: 0.02,
+    envMapIntensity: 0.4,
   });
 
   if (weaponId === 'mk18-blackout') {
@@ -458,7 +468,7 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     tube.position.set(0, 0.01, 0.2);
     group.add(tube);
     // Charging handle / reciprocating bolt carrier
-    const bolt = makeBox(0.014, 0.02, 0.07, new THREE.MeshStandardMaterial({ color: 0x8f969e, roughness: 0.25, metalness: 0.92 }), 0.032, 0.012, -0.01, false, false);
+    const bolt = makeBox(0.014, 0.02, 0.07, new THREE.MeshStandardMaterial({ color: 0x8f969e, roughness: 0.18, metalness: 0.95, envMapIntensity: 1.3 }), 0.032, 0.012, -0.01, false, false);
     group.add(bolt);
 
     // Support left hand + forearm cuff gripping angled foregrip
@@ -520,7 +530,7 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     group.add(makeBox(0.01, 0.014, 0.2, gunmetal, -0.024, 0.004, 0.17, false, false));
     group.add(makeBox(0.01, 0.014, 0.2, gunmetal, 0.024, 0.004, 0.17, false, false));
     // Reciprocating cocking handle (left side)
-    const cockingHandle = makeBox(0.016, 0.016, 0.05, new THREE.MeshStandardMaterial({ color: 0x8f969e, roughness: 0.25, metalness: 0.9 }), -0.032, 0.026, -0.13, false, false);
+    const cockingHandle = makeBox(0.016, 0.016, 0.05, new THREE.MeshStandardMaterial({ color: 0x8f969e, roughness: 0.18, metalness: 0.95, envMapIntensity: 1.3 }), -0.032, 0.026, -0.13, false, false);
     group.add(cockingHandle);
 
     // Gloved hands & sleeves
@@ -626,7 +636,7 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     group.add(makeBox(0.014, 0.016, 0.2, polymer, -0.026, -0.052, -0.34, false, false));
     group.add(makeBox(0.014, 0.016, 0.2, polymer, 0.026, -0.052, -0.34, false, false));
     // High-power sniper scope tube, bell, rings & turrets
-    const scopeMat = new THREE.MeshStandardMaterial({ color: 0x1e2226, roughness: 0.34, metalness: 0.8 });
+  const scopeMat = new THREE.MeshStandardMaterial({ color: 0x1e2226, roughness: 0.28, metalness: 0.85, envMapIntensity: 1.1 });
     group.add(makeBox(0.036, 0.028, 0.026, gunmetal, 0, 0.056, -0.08, false, false));
     group.add(makeBox(0.036, 0.028, 0.026, gunmetal, 0, 0.056, 0.02, false, false));
     const scopeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.32, 12), scopeMat);
