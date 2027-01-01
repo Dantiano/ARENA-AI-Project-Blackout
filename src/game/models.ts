@@ -1,6 +1,14 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { TargetSpec, WeaponId } from './types';
 import type { ProceduralTextureSet } from './textures';
+
+function roundedBoxGeometry(w: number, h: number, d: number): THREE.BoxGeometry {
+  const smallestSide = Math.max(0.004, Math.min(Math.abs(w), Math.abs(h), Math.abs(d)));
+  const radius = smallestSide * 0.1;
+  const segments = Math.max(w, h, d) < 0.8 ? 2 : 1;
+  return new RoundedBoxGeometry(w, h, d, segments, radius);
+}
 
 function makeBox(
   w: number,
@@ -13,7 +21,7 @@ function makeBox(
   castShadow = true,
   receiveShadow = true,
 ): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  const m = new THREE.Mesh(roundedBoxGeometry(w, h, d), mat);
   m.position.set(x, y, z);
   m.castShadow = castShadow;
   m.receiveShadow = receiveShadow;
@@ -1079,7 +1087,11 @@ export function buildOperatorFigure(role: OperatorRole, castShadow = true): THRE
   // Boots & legs
   for (const sx of [-0.14, 0.14]) {
     group.add(makeBox(0.16, 0.14, 0.28, bootMat, sx, 0.07, 0.04, castShadow, true));
-    group.add(makeBox(0.18 * heavyScale, 0.76, 0.19 * heavyScale, bodyMat, sx, 0.52, 0, castShadow, true));
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.088 * heavyScale, 0.58, 4, 12), bodyMat);
+    leg.position.set(sx, 0.52, 0);
+    leg.castShadow = castShadow;
+    leg.receiveShadow = true;
+    group.add(leg);
     // Knee pad
     group.add(makeBox(0.12, 0.12, 0.06, vestMat, sx, 0.5, 0.11 * heavyScale, false, false));
   }
@@ -1122,39 +1134,75 @@ export function buildOperatorFigure(role: OperatorRole, castShadow = true): THRE
 
   // Arms angled holding weapon across chest
   const handMat = role === 'medic' ? nitrileGlove : vestMat;
-  group.add(makeBox(0.14 * heavyScale, 0.48, 0.14 * heavyScale, bodyMat, -0.29 * heavyScale, 1.2, 0.08, castShadow, true));
-  group.add(makeBox(0.14 * heavyScale, 0.48, 0.14 * heavyScale, bodyMat, 0.29 * heavyScale, 1.2, 0.08, castShadow, true));
+  for (const sx of [-0.29 * heavyScale, 0.29 * heavyScale]) {
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.072 * heavyScale, 0.38, 4, 10), bodyMat);
+    arm.position.set(sx, 1.2, 0.08);
+    arm.rotation.z = sx < 0 ? 0.07 : -0.07;
+    arm.castShadow = castShadow;
+    arm.receiveShadow = true;
+    group.add(arm);
+  }
   group.add(makeBox(0.11, 0.11, 0.12, handMat, -0.14, 1.12, 0.25, false, false));
   group.add(makeBox(0.11, 0.11, 0.12, handMat, 0.12, 1.1, 0.22, false, false));
 
   // Head & headgear
-  // Balaclava / face covering (USEC signature look)
-  group.add(makeBox(0.22, 0.24, 0.22, balaclavaMat, 0, 1.62, 0, castShadow, true));
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 20, 16), balaclavaMat);
+  head.position.set(0, 1.62, 0);
+  head.castShadow = castShadow;
+  head.receiveShadow = true;
+  group.add(head);
   // Shemagh scarf wrapped around the neck
-  group.add(makeBox(0.28, 0.1, 0.28, shemaghMat, 0, 1.48, 0.02, false, true));
-  group.add(makeBox(0.3, 0.07, 0.3, shemaghMat, 0, 1.43, 0.03, false, true));
+  const scarf = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.145, 0.14, 16), shemaghMat);
+  scarf.position.set(0, 1.45, 0.015);
+  scarf.rotation.x = 0.04;
+  scarf.castShadow = false;
+  scarf.receiveShadow = true;
+  group.add(scarf);
   if (role !== 'pilot') {
-    group.add(makeBox(0.07, 0.1, 0.1, headsetMat, -0.14, 1.62, 0, false, false));
-    group.add(makeBox(0.07, 0.1, 0.1, headsetMat, 0.14, 1.62, 0, false, false));
+    for (const sx of [-0.135, 0.135]) {
+      const earcup = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), headsetMat);
+      earcup.position.set(sx, 1.62, 0);
+      earcup.castShadow = false;
+      group.add(earcup);
+    }
   }
   if (role === 'leader') {
     // Iconic red beret + beard
     group.add(makeBox(0.24, 0.1, 0.14, gunMat, 0, 1.54, 0.06, false, false));
-    group.add(makeBox(0.27, 0.09, 0.26, beretMat, 0.02, 1.76, 0.01, castShadow, true));
+    const beret = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 10), beretMat);
+    beret.position.set(0.01, 1.71, 0.01);
+    beret.scale.set(1.05, 0.52, 1);
+    beret.castShadow = castShadow;
+    group.add(beret);
   } else if (role === 'pilot') {
     // Flight helmet + tinted visor
-    group.add(makeBox(0.28, 0.26, 0.28, helmetMat, 0, 1.68, 0, castShadow, true));
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.15, 18, 14), helmetMat);
+    helmet.position.set(0, 1.66, 0);
+    helmet.scale.set(1, 1.08, 1.05);
+    helmet.castShadow = castShadow;
+    helmet.receiveShadow = true;
+    group.add(helmet);
     group.add(makeBox(0.24, 0.11, 0.08, visorMat, 0, 1.65, 0.13, false, false));
   } else if (role === 'medic') {
     // Tactical patrol cap
-    group.add(makeBox(0.25, 0.11, 0.28, multicam, 0, 1.75, 0.04, castShadow, true));
+    group.add(makeBox(0.25, 0.09, 0.28, multicam, 0, 1.74, 0.04, castShadow, true));
   } else if (role === 'heavy') {
     // Full ballistic visor helmet + goggles
-    group.add(makeBox(0.3, 0.28, 0.3, helmetMat, 0, 1.67, 0, castShadow, true));
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.155, 18, 14), helmetMat);
+    helmet.position.set(0, 1.66, 0);
+    helmet.scale.set(1, 1.06, 1.08);
+    helmet.castShadow = castShadow;
+    helmet.receiveShadow = true;
+    group.add(helmet);
     group.add(makeBox(0.24, 0.1, 0.06, visorMat, 0, 1.66, 0.15, false, false));
   } else if (role === 'specialist') {
     // Spec ops helmet + sunglasses + headset
-    group.add(makeBox(0.27, 0.18, 0.27, helmetMat, 0, 1.72, 0, castShadow, true));
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 14), helmetMat);
+    helmet.position.set(0, 1.7, 0);
+    helmet.scale.set(1, 0.92, 1.05);
+    helmet.castShadow = castShadow;
+    helmet.receiveShadow = true;
+    group.add(helmet);
     group.add(makeBox(0.2, 0.06, 0.05, visorMat, 0, 1.64, 0.12, false, false));
   }
 
@@ -1181,15 +1229,34 @@ export function buildK9Dog(castShadow = true): THREE.Group {
   const harnessMat = getPropMat('k9Harness', { color: 0x454336, roughness: 0.8, metalness: 0.15 });
 
   // Torso & tactical vest
-  group.add(makeBox(0.28, 0.28, 0.72, coatTan, 0, 0.56, 0, castShadow, true));
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.42, 5, 14), coatTan);
+  torso.position.set(0, 0.56, 0);
+  torso.rotation.x = Math.PI / 2;
+  torso.castShadow = castShadow;
+  torso.receiveShadow = true;
+  group.add(torso);
   group.add(makeBox(0.32, 0.24, 0.44, harnessMat, 0, 0.6, 0.06, castShadow, true));
   // Collar
-  group.add(makeBox(0.22, 0.12, 0.12, harnessMat, 0, 0.68, 0.36, false, false));
+  group.add(makeBox(0.22, 0.1, 0.12, harnessMat, 0, 0.68, 0.36, false, false));
   // Head, black muzzle, upright pointed ears
-  group.add(makeBox(0.2, 0.19, 0.24, coatTan, 0, 0.74, 0.46, castShadow, true));
-  group.add(makeBox(0.11, 0.1, 0.18, maskDark, 0, 0.71, 0.62, false, false));
-  group.add(makeBox(0.05, 0.14, 0.06, maskDark, -0.07, 0.88, 0.44, false, false));
-  group.add(makeBox(0.05, 0.14, 0.06, maskDark, 0.07, 0.88, 0.44, false, false));
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 12), coatTan);
+  head.position.set(0, 0.74, 0.46);
+  head.scale.set(0.95, 0.92, 1.2);
+  head.castShadow = castShadow;
+  head.receiveShadow = true;
+  group.add(head);
+  const muzzle = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.11, 3, 10), maskDark);
+  muzzle.position.set(0, 0.71, 0.6);
+  muzzle.rotation.x = Math.PI / 2;
+  muzzle.castShadow = false;
+  group.add(muzzle);
+  for (const sx of [-0.07, 0.07]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.17, 8), maskDark);
+    ear.position.set(sx, 0.88, 0.42);
+    ear.rotation.z = sx < 0 ? 0.12 : -0.12;
+    ear.castShadow = false;
+    group.add(ear);
+  }
   // Four slender legs
   for (const [lx, lz] of [
     [-0.1, 0.28],
@@ -1197,11 +1264,17 @@ export function buildK9Dog(castShadow = true): THREE.Group {
     [-0.1, -0.26],
     [0.1, -0.26],
   ]) {
-    group.add(makeBox(0.075, 0.44, 0.085, coatTan, lx, 0.22, lz, castShadow, true));
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.34, 3, 8), coatTan);
+    leg.position.set(lx, 0.22, lz);
+    leg.castShadow = castShadow;
+    leg.receiveShadow = true;
+    group.add(leg);
   }
   // Angled tail
-  const tail = makeBox(0.06, 0.06, 0.34, maskDark, 0, 0.52, -0.48, false, false);
+  const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.29, 3, 8), maskDark);
+  tail.position.set(0, 0.52, -0.48);
   tail.rotation.x = 0.55;
+  tail.castShadow = false;
   group.add(tail);
 
   return group;
