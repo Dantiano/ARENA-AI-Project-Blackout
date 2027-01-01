@@ -1000,6 +1000,7 @@ export type OperatorRole = 'leader' | 'sniper' | 'heavy' | 'medic' | 'pilot' | '
 export function buildOperatorFigure(role: OperatorRole, castShadow = true): THREE.Group {
   const group = new THREE.Group();
 
+  // USEC-inspired materials (muted olive/tan, weathered)
   const multicam = getPropMat('opMulticam', { color: 0x5c5b44, roughness: 0.88, metalness: 0.06 });
   const flightSuit = getPropMat('opFlight', { color: 0x4b5346, roughness: 0.86, metalness: 0.08 });
   const vestMat = getPropMat('opVest', { color: 0x464538, roughness: 0.82, metalness: 0.14 });
@@ -1012,6 +1013,11 @@ export function buildOperatorFigure(role: OperatorRole, castShadow = true): THRE
   const visorMat = getPropMat('opVisor', { color: 0x1c252b, roughness: 0.15, metalness: 0.85 });
   const medicPatch = getPropMat('opMedic', { color: 0xdcdad2, roughness: 0.6, metalness: 0.05 });
   const nitrileGlove = getPropMat('opNitrile', { color: 0x4a7290, roughness: 0.62, metalness: 0.05 });
+  const balaclavaMat = getPropMat('opBalaclava', { color: 0x1e2224, roughness: 0.78, metalness: 0.03 });
+  const shemaghMat = getPropMat('opShemagh', { color: 0x9a9482, roughness: 0.9, metalness: 0.02 });
+  const pouchMat = getPropMat('opPouch', { color: 0x504e3e, roughness: 0.84, metalness: 0.1 });
+  const radioMat = getPropMat('opRadio', { color: 0x2a2d30, roughness: 0.44, metalness: 0.72 });
+  const headsetMat = getPropMat('opHeadset', { color: 0x35383a, roughness: 0.5, metalness: 0.6 });
 
   const bodyMat = role === 'pilot' ? flightSuit : multicam;
   const heavyScale = role === 'heavy' ? 1.14 : 1.0;
@@ -1027,6 +1033,23 @@ export function buildOperatorFigure(role: OperatorRole, castShadow = true): THRE
   // Torso & plate carrier vest
   group.add(makeBox(0.46 * heavyScale, 0.58, 0.28 * heavyScale, bodyMat, 0, 1.18, 0, castShadow, true));
   group.add(makeBox(0.44 * heavyScale, 0.44, 0.34 * heavyScale, vestMat, 0, 1.2, 0.02, castShadow, true));
+
+  // MOLLE magazine pouches on the chest rig (3 across, USEC style)
+  group.add(makeBox(0.09, 0.13, 0.06, pouchMat, -0.12, 1.16, 0.2, castShadow, true));
+  group.add(makeBox(0.09, 0.13, 0.06, pouchMat, 0, 1.16, 0.21, castShadow, true));
+  group.add(makeBox(0.09, 0.13, 0.06, pouchMat, 0.12, 1.16, 0.2, castShadow, true));
+  group.add(makeBox(0.4, 0.025, 0.04, pouchMat, 0, 1.27, 0.19, false, false));
+  group.add(makeBox(0.4, 0.025, 0.04, pouchMat, 0, 1.1, 0.19, false, false));
+
+  // Shoulder radio with whip antenna (right shoulder)
+  group.add(makeBox(0.05, 0.1, 0.04, radioMat, 0.17, 1.38, -0.1, castShadow, true));
+  const antenna = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.006, 0.004, 0.28, 4),
+    radioMat,
+  );
+  antenna.position.set(0.17, 1.52, -0.1);
+  antenna.rotation.z = 0.08;
+  group.add(antenna);
 
   // Role-specific backpack / cape / cross patch
   if (role === 'heavy' || role === 'medic') {
@@ -1051,7 +1074,15 @@ export function buildOperatorFigure(role: OperatorRole, castShadow = true): THRE
   group.add(makeBox(0.11, 0.11, 0.12, handMat, 0.12, 1.1, 0.22, false, false));
 
   // Head & headgear
-  group.add(makeBox(0.22, 0.24, 0.22, skinMat, 0, 1.62, 0, castShadow, true));
+  // Balaclava / face covering (USEC signature look)
+  group.add(makeBox(0.22, 0.24, 0.22, balaclavaMat, 0, 1.62, 0, castShadow, true));
+  // Shemagh scarf wrapped around the neck
+  group.add(makeBox(0.28, 0.1, 0.28, shemaghMat, 0, 1.48, 0.02, false, true));
+  group.add(makeBox(0.3, 0.07, 0.3, shemaghMat, 0, 1.43, 0.03, false, true));
+  if (role !== 'pilot') {
+    group.add(makeBox(0.07, 0.1, 0.1, headsetMat, -0.14, 1.62, 0, false, false));
+    group.add(makeBox(0.07, 0.1, 0.1, headsetMat, 0.14, 1.62, 0, false, false));
+  }
   if (role === 'leader') {
     // Iconic red beret + beard
     group.add(makeBox(0.24, 0.1, 0.14, gunMat, 0, 1.54, 0.06, false, false));
