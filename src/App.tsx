@@ -12,8 +12,7 @@ import { TouchControls } from './components/TouchControls';
 import { HudLayoutEditor } from './components/HudLayoutEditor';
 import { loadHudLayout, saveHudLayout, type HudLayout } from './game/hudLayout';
 import type { FpsEngine } from './game/FpsEngine';
-import { PROVING_GROUND_LEVEL } from './game/levelData';
-import { PORT_SECTOR_LEVEL } from './game/levelDataMultiplayer';
+import { getMinimapBySectorName } from './game/levelDataPool';
 import type { GameSettings, HudSnapshot, WeaponId } from './game/types';
 
 const OperatorApprovalScreen = lazy(() =>
@@ -229,7 +228,7 @@ export default function App() {
         <>
           <GameHud
             hud={hud}
-            minimap={hud.sectorName.includes('Porto') ? PORT_SECTOR_LEVEL.minimap : PROVING_GROUND_LEVEL.minimap}
+            minimap={getMinimapBySectorName(hud.sectorName)}
             touchEnabled={touchEnabled}
             isFullscreen={isFullscreen}
             onToggleMute={handleToggleMute}

@@ -6,8 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FpsAudio } from './audio';
-import { PROVING_GROUND_LEVEL } from './levelData';
-import { PORT_SECTOR_LEVEL } from './levelDataMultiplayer';
+import { getLevelById } from './levelDataPool';
 import {
   buildBarbedFence,
   buildContainer,
@@ -314,7 +313,7 @@ export class FpsEngine {
     this.platformCapabilities = createDeviceCapabilityReport();
     this.isSoftwareGl = this.platformCapabilities.softwareRenderer;
     const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
-    this.level = params.get('map') === 'porto' ? PORT_SECTOR_LEVEL : PROVING_GROUND_LEVEL;
+    this.level = getLevelById(params.get('map'));
 
     this.player = createInitialPlayerState(this.level.spawn);
     this.inventory = createWeaponInventory();
