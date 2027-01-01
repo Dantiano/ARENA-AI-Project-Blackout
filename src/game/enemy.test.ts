@@ -156,3 +156,31 @@ test('createEnemies creates one runtime per spec with independent state', () => 
   assert.equal(enemies[1].spec.id, 'b');
   assert.equal(enemies[1].spec.maxHp, 50);
 });
+
+import { resolveEnemyShot, type EnemyFireEvent } from './enemy';
+
+test('enemy shot hits player when within radius and no wall blocks', () => {
+  const shot: EnemyFireEvent = { originX: 0, originZ: 0, dirX: 0, dirZ: 1, spreadDeg: 0, damage: 15 };
+  const res = resolveEnemyShot(shot, 0, 10, 1.6, NO_COLLIDERS, () => 0.5);
+  assert.equal(res.hitPlayer, true);
+  assert.equal(res.damage, 15);
+});
+
+test('enemy shot misses player when lateral offset exceeds radius', () => {
+  const shot: EnemyFireEvent = { originX: 0, originZ: 0, dirX: 0, dirZ: 1, spreadDeg: 0, damage: 15 };
+  const res = resolveEnemyShot(shot, 5, 10, 1.6, NO_COLLIDERS, () => 0.5);
+  assert.equal(res.hitPlayer, false);
+});
+
+test('enemy shot is blocked by wall before reaching player', () => {
+  const colliders = [blockingBox(0, 5)];
+  const shot: EnemyFireEvent = { originX: 0, originZ: 0, dirX: 0, dirZ: 1, spreadDeg: 0, damage: 15 };
+  const res = resolveEnemyShot(shot, 0, 10, 1.6, colliders, () => 0.5);
+  assert.equal(res.hitPlayer, false);
+});
+
+test('enemy shot tracer endpoint lands on wall or max range', () => {
+  const shot: EnemyFireEvent = { originX: 0, originZ: 0, dirX: 0, dirZ: 1, spreadDeg: 0, damage: 0 };
+  const res = resolveEnemyShot(shot, 5, 10, 1.6, NO_COLLIDERS, () => 0.5);
+  assert.ok(res.endZ > 0, `Expected tracer to travel forward, got endZ=${res.endZ}`);
+});

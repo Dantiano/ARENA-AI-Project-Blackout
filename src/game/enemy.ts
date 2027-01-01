@@ -289,3 +289,73 @@ export function applyDamageToEnemy(
   }
   return { dealt: effective, killed: false };
 }
+
+export interface PlayerDamageEvent {
+  damage: number;
+  fromX: number;
+  fromZ: number;
+  isHeadshot: boolean;
+}
+
+export function resolveEnemyShot(
+  shot: EnemyFireEvent,
+  playerX: number,
+  playerZ: number,
+  playerEyeY: number,
+  colliders: readonly ColliderBox[],
+  rng: () => number = Math.random,
+): { hit: boolean; hitPlayer: boolean; damage: number; endX: number; endZ: number; endY: number } {
+  const spreadRad = (shot.spreadDeg * Math.PI) / 180;
+  const errX = (rng() - 0.5) * 2 * spreadRad;
+  const errZ = (rng() - 0.5) * 2 * spreadRad;
+  const cos = Math.cos(errZ);
+  const sin = Math.sin(errZ);
+  const dirX = shot.dirX * cos - shot.dirZ * sin;
+  const dirZ = shot.dirX * sin + shot.dirZ * cos;
+
+  const dx = playerX - shot.originX;
+  const dz = playerZ - shot.originZ;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 0.01) {
+    return { hit: false, hitPlayer: false, damage: 0, endX: shot.originX, endZ: shot.originZ, endY: playerEyeY };
+  }
+
+  const rightX = -dirZ;
+  const rightZ = dirX;
+  const lateral = dx * rightX + dz * rightZ;
+  const forward = dx * dirX + dz * dirZ;
+  if (forward <= 0) {
+    return { hit: false, hitPlayer: false, damage: 0, endX: shot.originX + dirX * 30, endZ: shot.originZ + dirZ * 30, endY: playerEyeY };
+  }
+
+  const playerRadius = 0.38;
+  if (Math.abs(lateral) < playerRadius && forward < 60) {
+    const hit = raycastClosestBox(
+      { x: shot.originX, y: playerEyeY, z: shot.originZ },
+      { x: dirX, y: 0, z: dirZ },
+      colliders,
+      forward,
+    );
+    if (!hit || hit.distance >= forward - 0.2) {
+      return {
+        hit: true,
+        hitPlayer: true,
+        damage: shot.damage,
+        endX: playerX,
+        endZ: playerZ,
+        endY: playerEyeY,
+      };
+    }
+  }
+
+  const wallHit = raycastClosestBox(
+    { x: shot.originX, y: playerEyeY, z: shot.originZ },
+    { x: dirX, y: 0, z: dirZ },
+    colliders,
+    60,
+  );
+  if (wallHit) {
+    return { hit: true, hitPlayer: false, damage: 0, endX: wallHit.point.x, endZ: wallHit.point.z, endY: wallHit.point.y };
+  }
+  return { hit: false, hitPlayer: false, damage: 0, endX: shot.originX + dirX * 60, endZ: shot.originZ + dirZ * 60, endY: playerEyeY };
+}
