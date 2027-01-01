@@ -9,9 +9,15 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/game/*.test.ts server/*.test.ts"
+    "test": "tsx --test src/game/*.test.ts server/*.test.ts",
+    "cap:sync": "npm run build && npx cap sync android",
+    "cap:open": "npx cap open android",
+    "cap:run": "npx cap run android"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^9.2.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/three": "0.175.0",
     "@types/ws": "^8.18.2",

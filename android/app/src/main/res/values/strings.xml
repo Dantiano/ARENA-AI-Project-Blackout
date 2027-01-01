@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Project Blackout</string>
+    <string name="title_activity_main">Project Blackout</string>
+    <string name="package_name">com.dantiano.projectblackout</string>
+    <string name="custom_url_scheme">com.dantiano.projectblackout</string>
+</resources>

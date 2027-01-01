@@ -96,3 +96,30 @@ npm run preview # valida o build localmente
   3001) e aponte o cliente para `wss://seu-host:3001`.
 - **Android WebView**: use HTTPS obrigatório, habilitar `WebGL`/`WebRTC` no
   WebView e conferir `docs/ANDROID_WEBVIEW_TEST_PLAN.md`.
+
+## Build Android APK (Capacitor)
+
+O projeto está configurado com Capacitor para gerar APK nativo Android.
+
+### Build local (requer Android Studio + SDK)
+
+```bash
+npm run build        # gera dist/
+npx cap sync android # copia dist/ para o projeto nativo
+npx cap open android # abre no Android Studio → Build > Build APK
+```
+
+O APK é gerado em `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+### Build automático via GitHub Actions
+
+Cada push na `main` aciona o workflow `.github/workflows/build-android.yml`
+que compila lint, testes, build web e APK debug. O APK fica disponível como
+artifact na aba Actions do repositório.
+
+### Configuração
+
+- App ID: `com.dantiano.projectblackout`
+- Orientação: landscape (travada pelo manifest)
+- Hardware acceleration: habilitada
+- WebGL: habilitado pelo WebView nativo
