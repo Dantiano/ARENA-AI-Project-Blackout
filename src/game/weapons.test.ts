@@ -8,6 +8,7 @@ import {
   startReload,
   stepTargets,
   stepWeapon,
+  summarizeWeapon,
   switchWeapon,
   tryFireWeapon,
   WEAPON_SPECS,
@@ -170,5 +171,40 @@ test('reload cancel: canceling mid-reload preserves current ammo without refill'
 
   // Can start a fresh reload after cancel
   assert.equal(startReload(rifle), true);
+});
+
+test('reload cancel preserves ammo early and commits after the magazine seat', () => {
+  const early = createWeaponInventory()['mk18-blackout'];
+  early.ammoInMag = 5;
+  assert.equal(startReload(early), true);
+  stepWeapon(early, 0.4);
+  assert.equal(cancelReload(early), true);
+  assert.equal(early.reloadTimer, 0);
+  assert.equal(early.reloadDurationSec, 0);
+  assert.equal(early.ammoInMag, 5);
+  assert.equal(early.reserveAmmo, WEAPON_SPECS['mk18-blackout'].reserveMax);
+
+  const committed = createWeaponInventory()['mk18-blackout'];
+  committed.ammoInMag = 5;
+  assert.equal(startReload(committed), true);
+  stepWeapon(committed, 1.2);
+  assert.equal(cancelReload(committed), true);
+  assert.equal(committed.reloadTimer, 0);
+  assert.equal(committed.reloadDurationSec, 0);
+  assert.equal(committed.ammoInMag, WEAPON_SPECS['mk18-blackout'].magazineSize);
+  assert.equal(committed.reserveAmmo, WEAPON_SPECS['mk18-blackout'].reserveMax - 25);
+});
+
+test('reload progress uses the active modified duration instead of the base spec', () => {
+  const fastMags = { ...NO_MODIFIERS, mobilityMul: 1.2 };
+  const rifle = createWeaponInventory()['mk18-blackout'];
+  rifle.ammoInMag = 5;
+  assert.equal(startReload(rifle, fastMags), true);
+  stepWeapon(rifle, 0.5);
+  const summary = summarizeWeapon(rifle);
+  assert.equal(summary.reloading, true);
+  assert.ok(Math.abs(summary.reloadProgress - (1 - (rifle.reloadTimer / rifle.reloadDurationSec))) < 1e-12);
+  const baseProgress = 1 - 0.5 / WEAPON_SPECS['mk18-blackout'].reloadTimeSec;
+  assert.ok(Math.abs(summary.reloadProgress - baseProgress) > 0.01);
 });
 

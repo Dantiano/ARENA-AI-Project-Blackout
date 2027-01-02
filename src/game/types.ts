@@ -146,6 +146,7 @@ export interface WeaponInstanceState {
   reserveAmmo: number;
   cooldownTimer: number;
   reloadTimer: number;
+  reloadDurationSec: number;
   equipTimer: number;
   recoilBloom: number;
 }

@@ -2392,8 +2392,9 @@ export class FpsEngine {
     const diveRelX = this.player.diveDirX * cosY - this.player.diveDirZ * sinY;
     const diveRelZ = -this.player.diveDirX * sinY - this.player.diveDirZ * cosY;
 
+    const reloadDuration = weapon.reloadDurationSec > 0 ? weapon.reloadDurationSec : spec.reloadTimeSec;
     const reloadProgress =
-      weapon.reloadTimer > 0 ? 1 - weapon.reloadTimer / spec.reloadTimeSec : 0;
+      weapon.reloadTimer > 0 ? 1 - weapon.reloadTimer / reloadDuration : 0;
     const motionOut = stepProceduralMotion(
       this.motion,
       {

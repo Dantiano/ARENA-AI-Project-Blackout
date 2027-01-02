@@ -2,6 +2,9 @@ import type { TargetRuntime, TargetSpec, WeaponId, WeaponInstanceState, WeaponSp
 import { CODM_GUNPLAY_PROFILES, computeCodmSpreadDeg, type CodmSpreadContext } from './codmGunplay';
 import { NO_MODIFIERS, type AttachmentModifiers } from './weaponLoadout';
 
+/** Past the magazine seat the player can cancel the rack/settle animation, but keeps the new mag. */
+const RELOAD_COMMIT_PROGRESS = 0.62;
+
 /**
  * FASE 02-ready declarative weapon registry.
  * Replace procedural viewmodels in `models.ts` with GLB assets matching `viewmodelAssetSlot`
@@ -273,6 +276,7 @@ function initWeaponState(id: WeaponId): WeaponInstanceState {
     reserveAmmo: spec.reserveMax,
     cooldownTimer: 0,
     reloadTimer: 0,
+    reloadDurationSec: 0,
     equipTimer: 0,
     recoilBloom: 0,
   };
@@ -313,10 +317,8 @@ export function stepWeapon(
   if (state.reloadTimer > 0) {
     state.reloadTimer = Math.max(0, state.reloadTimer - safeDt);
     if (state.reloadTimer === 0) {
-      const needed = spec.magazineSize - state.ammoInMag;
-      const transfer = Math.min(needed, state.reserveAmmo);
-      state.ammoInMag += transfer;
-      state.reserveAmmo -= transfer;
+      transferReloadAmmo(state);
+      state.reloadDurationSec = 0;
       return { reloadFinished: true };
     }
   }
@@ -338,13 +340,32 @@ export function startReload(
   if (state.equipTimer > 0) return false;
   if (state.ammoInMag >= spec.magazineSize) return false;
   if (state.reserveAmmo <= 0) return false;
-  state.reloadTimer = getReloadTimeSec(state.id, modifiers);
+  const duration = getReloadTimeSec(state.id, modifiers);
+  state.reloadTimer = duration;
+  state.reloadDurationSec = duration;
   return true;
+}
+
+function transferReloadAmmo(state: WeaponInstanceState): void {
+  const spec = WEAPON_SPECS[state.id];
+  const needed = spec.magazineSize - state.ammoInMag;
+  const transfer = Math.min(needed, state.reserveAmmo);
+  state.ammoInMag += transfer;
+  state.reserveAmmo -= transfer;
 }
 
 export function cancelReload(state: WeaponInstanceState): boolean {
   if (state.reloadTimer <= 0) return false;
+  const duration = state.reloadDurationSec > 0
+    ? state.reloadDurationSec
+    : WEAPON_SPECS[state.id].reloadTimeSec;
+  const progress = 1 - state.reloadTimer / duration;
   state.reloadTimer = 0;
+  state.reloadDurationSec = 0;
+  if (progress >= RELOAD_COMMIT_PROGRESS) {
+    transferReloadAmmo(state);
+    return true;
+  }
   return true;
 }
 
@@ -415,6 +436,7 @@ export function switchWeapon(
   if (currentId === nextId) return currentId;
   // Cancel any unfinished reload on the stowed weapon
   inventory[currentId].reloadTimer = 0;
+  inventory[currentId].reloadDurationSec = 0;
   inventory[currentId].recoilBloom = 0;
   const next = inventory[nextId];
   next.equipTimer = WEAPON_SPECS[nextId].equipTimeSec / Math.max(0.1, modifiers.mobilityMul);
@@ -425,7 +447,8 @@ export function switchWeapon(
 export function summarizeWeapon(state: WeaponInstanceState): WeaponSummary {
   const spec = WEAPON_SPECS[state.id];
   const reloading = state.reloadTimer > 0;
-  const reloadProgress = reloading ? 1 - state.reloadTimer / spec.reloadTimeSec : 0;
+  const reloadDuration = state.reloadDurationSec > 0 ? state.reloadDurationSec : spec.reloadTimeSec;
+  const reloadProgress = reloading ? 1 - state.reloadTimer / reloadDuration : 0;
   return {
     id: spec.id,
     slot: spec.slot,
