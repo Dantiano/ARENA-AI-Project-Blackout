@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { WeaponId } from './types';
+import { buildFpsArms } from './models';
+import type { FpsArmAnchor } from './models';
 
 export interface WeaponGlbResult {
   group: THREE.Group;
@@ -40,6 +42,48 @@ const VIEWMODEL_TARGET_Z: Record<string, number> = {
   'judge-357':     0.26,
 };
 
+const VIEWMODEL_ARM_POSES: Record<string, { trigger: FpsArmAnchor; support?: FpsArmAnchor }> = {
+  'mk18-blackout': {
+    trigger: { position: [0.016, -0.078, 0.10], rotation: [-0.2, 0, 0.06], side: 1 },
+    support: { position: [-0.018, -0.072, -0.14], rotation: [0.16, 0.22, -0.32], side: -1 },
+  },
+  'corp-9': {
+    trigger: { position: [0.014, -0.066, 0.038], rotation: [0.18, 0, 0.04], side: 1 },
+    support: { position: [-0.017, -0.070, 0.024], rotation: [0.2, -0.22, 0.14], side: -1 },
+  },
+  'mp5-tactical': {
+    trigger: { position: [0.015, -0.076, 0.085], rotation: [-0.14, 0, 0.05], side: 1 },
+    support: { position: [-0.017, -0.068, -0.115], rotation: [0.16, 0.22, -0.3], side: -1 },
+  },
+  'm870-breacher': {
+    trigger: { position: [0.016, -0.078, 0.11], rotation: [-0.15, 0, 0.05], side: 1 },
+    support: { position: [-0.017, -0.056, -0.17], rotation: [0.12, 0.18, -0.26], side: -1 },
+  },
+  'l96-ghost': {
+    trigger: { position: [0.015, -0.072, 0.10], rotation: [-0.15, 0, 0.05], side: 1 },
+    support: { position: [-0.017, -0.052, -0.145], rotation: [0.1, 0.2, -0.28], side: -1 },
+  },
+  'akr-74': {
+    trigger: { position: [0.014, -0.074, 0.065], rotation: [0.2, 0, 0], side: 1 },
+    support: { position: [-0.015, -0.042, -0.115], rotation: [0.1, 0.2, -0.16], side: -1 },
+  },
+  'vector-9': {
+    trigger: { position: [0.014, -0.068, 0.05], rotation: [0.18, 0, 0], side: 1 },
+    support: { position: [-0.014, -0.070, -0.11], rotation: [0.1, 0.2, -0.16], side: -1 },
+  },
+  'breach-12': {
+    trigger: { position: [0.015, -0.066, 0.075], rotation: [0.15, 0, 0], side: 1 },
+    support: { position: [-0.015, -0.044, -0.125], rotation: [0.1, 0.2, -0.16], side: -1 },
+  },
+  'longbow-dmr': {
+    trigger: { position: [0.015, -0.064, 0.065], rotation: [0.15, 0, 0], side: 1 },
+    support: { position: [-0.014, -0.038, -0.155], rotation: [0.1, 0.2, -0.16], side: -1 },
+  },
+  'judge-357': {
+    trigger: { position: [0.014, -0.060, 0.034], rotation: [0.15, 0, 0], side: 1 },
+  },
+};
+
 export function findBoltNode(root: THREE.Group): THREE.Object3D | null {
   for (const name of BOLT_NODE_NAMES_EXTENDED) {
     const found = root.getObjectByName(name);
@@ -71,12 +115,11 @@ export function loadWeaponGlb(weaponId: WeaponId): Promise<WeaponGlbResult | nul
     const box = new THREE.Box3().setFromObject(scene);
     const center = box.getCenter(new THREE.Vector3());
     scene.position.set(-center.x, -center.y, -center.z);
-    // Normalize: compute the raw Z extent of the rotated model and scale to target
     const rawBox = new THREE.Box3().setFromObject(scene);
     const rawZ = rawBox.max.z - rawBox.min.z;
     const targetZ = VIEWMODEL_TARGET_Z[weaponId] ?? 0.50;
     const fitScale = rawZ > 0 ? targetZ / rawZ : 0.5;
-    group.scale.setScalar(fitScale);
+    scene.scale.setScalar(fitScale);
     group.add(scene);
     scene.traverse((child) => {
       if (child instanceof THREE.Mesh) {
@@ -87,6 +130,14 @@ export function loadWeaponGlb(weaponId: WeaponId): Promise<WeaponGlbResult | nul
         }
       }
     });
+    const armPose = VIEWMODEL_ARM_POSES[weaponId];
+    const armsMat = new THREE.MeshStandardMaterial({ color: 0x3a3e32, roughness: 0.85, metalness: 0.05 });
+    const gloveMat = new THREE.MeshStandardMaterial({ color: 0x262925, roughness: 0.88, metalness: 0.03 });
+    const knuckleMat = new THREE.MeshStandardMaterial({ color: 0x1a1c1e, roughness: 0.44, metalness: 0.4 });
+    if (armPose) {
+      const arms = buildFpsArms(gloveMat, knuckleMat, armsMat, armPose.trigger, armPose.support);
+      group.add(arms);
+    }
     return { group, boltNode: findBoltNode(group), magazineNode: findMagazineNode(group) };
   }).catch(() => null);
 }

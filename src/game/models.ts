@@ -257,39 +257,40 @@ function buildTacticalHand(
   group.add(handRoot);
 }
 
-/**
- * Builds a full first-person arm pair (right trigger arm + left support arm)
- * that attaches to the weapon viewmodel. Unlike buildTacticalHand, this includes
- * the upper arm, elbow, forearm and shoulder hint visible at screen edges.
- */
+export interface FpsArmAnchor {
+  position: [number, number, number];
+  rotation: [number, number, number];
+  side: -1 | 1;
+}
+
 export function buildFpsArms(
   gloveMat: THREE.Material,
   knuckleMat: THREE.Material,
   sleeveMat: THREE.Material,
+  trigger: FpsArmAnchor,
+  support?: FpsArmAnchor,
 ): THREE.Group {
   const group = new THREE.Group();
 
-  // RIGHT ARM (trigger hand — always on the pistol grip)
-  // Forearm extends from bottom-right of screen toward the grip
-  const rArmGroup = new THREE.Group();
-  rArmGroup.position.set(0.014, -0.068, 0.026);
-  // Forearm (thicker, tapering toward wrist)
-  rArmGroup.add(makeBox(0.055, 0.055, 0.20, sleeveMat, 0.025, -0.055, 0.14, false, false));
-  rArmGroup.children[0].rotation.set(0.35, 0.1, 0.1);
-  // Elbow pad hint (slightly wider section at back)
-  rArmGroup.add(makeBox(0.065, 0.065, 0.05, sleeveMat, 0.035, -0.080, 0.22, false, false));
-  // Wrist connection
-  rArmGroup.add(makeBox(0.050, 0.048, 0.045, gloveMat, 0.018, -0.030, 0.048, false, false));
-  group.add(rArmGroup);
+  const addArm = (anchor: FpsArmAnchor) => {
+    const armGroup = new THREE.Group();
+    armGroup.position.set(...anchor.position);
+    armGroup.rotation.set(...anchor.rotation);
 
-  // LEFT ARM (support hand — on the handguard/foregrip)
-  const lArmGroup = new THREE.Group();
-  // Forearm angled from bottom-left toward the handguard
-  lArmGroup.add(makeBox(0.055, 0.055, 0.22, sleeveMat, -0.075, -0.100, -0.020, false, false));
-  lArmGroup.children[0].rotation.set(0.32, -0.35, 0.18);
-  // Elbow pad hint
-  lArmGroup.add(makeBox(0.065, 0.065, 0.05, sleeveMat, -0.095, -0.130, 0.075, false, false));
-  group.add(lArmGroup);
+    buildTacticalHand(armGroup, 0, 0, 0, anchor.side, gloveMat, knuckleMat, sleeveMat);
+
+    const forearm = makeBox(0.052, 0.052, 0.19, sleeveMat, anchor.side * 0.022, -0.054, 0.125, false, false);
+    forearm.rotation.set(0.34, anchor.side * 0.08, anchor.side * 0.10);
+    armGroup.add(forearm);
+
+    const elbow = makeBox(0.062, 0.062, 0.048, sleeveMat, anchor.side * 0.034, -0.082, 0.205, false, false);
+    armGroup.add(elbow);
+
+    group.add(armGroup);
+  };
+
+  addArm(trigger);
+  if (support) addArm(support);
 
   return group;
 }
