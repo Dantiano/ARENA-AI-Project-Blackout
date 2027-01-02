@@ -87,3 +87,8 @@ export function loadWeaponGlb(weaponId: WeaponId): Promise<WeaponGlbResult | nul
     return { group, boltNode: findBoltNode(group), magazineNode: findMagazineNode(group) };
   }).catch(() => null);
 }
+
+export function getMuzzleTipZ(group: THREE.Group): number {
+  const box = new THREE.Box3().setFromObject(group);
+  return box.min.z;
+}

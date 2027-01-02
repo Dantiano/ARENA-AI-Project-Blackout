@@ -1572,7 +1572,18 @@ export class FpsEngine {
           this.weaponRoot.remove(procedural.group);
         }
         result.group.visible = false;
-        this.weaponModels.set(id, { group: result.group, muzzleFlash: procedural?.muzzleFlash ?? new THREE.Mesh(), slideOrBolt: result.boltNode ?? new THREE.Object3D() });
+        // Re-parent the muzzle flash into the GLB group at the barrel tip
+        const flash = procedural?.muzzleFlash;
+        if (flash) {
+          procedural?.group.remove(flash);
+          // The GLB points -Z after 180° rotation; muzzle is at the min Z of the bounding box
+          const muzzleBox = new THREE.Box3().setFromObject(result.group);
+          const tipZ = muzzleBox.min.z;
+          const tipY = (muzzleBox.max.y + muzzleBox.min.y) / 2;
+          flash.position.set(0, tipY, tipZ);
+          result.group.add(flash);
+        }
+        this.weaponModels.set(id, { group: result.group, muzzleFlash: flash ?? new THREE.Mesh(), slideOrBolt: result.boltNode ?? new THREE.Object3D() });
         this.weaponRoot.add(result.group);
         this.updateActiveViewmodelVisibility();
       });
@@ -1589,6 +1600,12 @@ export class FpsEngine {
       model.group.visible = !meleeActive && id === this.activeWeaponId;
     }
     if (this.knifeModel) this.knifeModel.visible = meleeActive;
+  }
+
+  private isGlbLoaded(id: WeaponId): boolean {
+    const model = this.weaponModels.get(id);
+    if (!model) return false;
+    return model.group.children.some((c) => c.type === 'Object3D' || c.type === 'Group');
   }
 
   private rebuildPostProcessing(): void {
@@ -2480,12 +2497,16 @@ export class FpsEngine {
         activeModel.muzzleFlash.rotation.z = Math.random() * Math.PI;
       }
       const boltKick = Math.max(0, this.motion.recoilZ.value);
+      // GLB models are rotated 180° so bolt reciprocation direction is reversed
+      const boltScale = this.isGlbLoaded(id) ? -1 : 1;
       activeModel.slideOrBolt.position.z =
-        id === 'mk18-blackout'
-          ? -0.01 + boltKick * 0.9
-          : id === 'm870-breacher'
-            ? boltKick * 1.1
-            : boltKick * 0.85;
+        boltScale * (
+          id === 'mk18-blackout'
+            ? -0.01 + boltKick * 0.9
+            : id === 'm870-breacher'
+              ? boltKick * 1.1
+              : boltKick * 0.85
+        );
     }
 
     this.muzzleLight.intensity = this.muzzleFlashTimer > 0 && !isScopedIn ? 4.2 : 0;
