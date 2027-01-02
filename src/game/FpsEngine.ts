@@ -7,6 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FpsAudio } from './audio';
 import { getLevelById } from './levelDataPool';
+import { loadWeaponGlb } from './weaponModelLoader';
 import {
   buildBarbedFence,
   buildContainer,
@@ -1561,6 +1562,20 @@ export class FpsEngine {
       const built = buildWeaponViewmodel(id);
       this.weaponModels.set(id, built);
       this.weaponRoot.add(built.group);
+    }
+    // Async GLB replacement: when a GLB model loads, swap it over the procedural one
+    for (const id of WEAPON_ORDER) {
+      loadWeaponGlb(id).then((result) => {
+        if (!result || this.disposed) return;
+        const procedural = this.weaponModels.get(id);
+        if (procedural) {
+          this.weaponRoot.remove(procedural.group);
+        }
+        result.group.visible = false;
+        this.weaponModels.set(id, { group: result.group, muzzleFlash: procedural?.muzzleFlash ?? new THREE.Mesh(), slideOrBolt: result.boltNode ?? new THREE.Object3D() });
+        this.weaponRoot.add(result.group);
+        this.updateActiveViewmodelVisibility();
+      });
     }
     this.knifeModel = buildKnifeViewmodel();
     this.knifeModel.visible = false;
