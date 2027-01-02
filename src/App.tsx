@@ -10,6 +10,7 @@ import { TitleScreen } from './components/TitleScreen';
 import { GunsmithScreen } from './components/GunsmithScreen';
 import { TouchControls } from './components/TouchControls';
 import { HudLayoutEditor } from './components/HudLayoutEditor';
+import { MultiplayerLobby } from './components/MultiplayerLobby';
 import { loadHudLayout, saveHudLayout, type HudLayout } from './game/hudLayout';
 import type { FpsEngine } from './game/FpsEngine';
 import { getMinimapBySectorName } from './game/levelDataPool';
@@ -59,6 +60,7 @@ export default function App() {
   const [gunsmithWeapon, setGunsmithWeapon] = useState<WeaponId | null>(null);
   const [hudLayout, setHudLayout] = useState<HudLayout>(() => loadHudLayout());
   const [hudLayoutDraft, setHudLayoutDraft] = useState<HudLayout | null>(null);
+  const [multiplayerLobbyOpen, setMultiplayerLobbyOpen] = useState(false);
 
   useEffect(() => {
     const mountEl = mountRef.current;
@@ -100,7 +102,17 @@ export default function App() {
     };
   }, []);
 
-  const handleStart = useCallback(() => engineRef.current?.startGame(), []);
+  const handleStart = useCallback(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('map') || url.searchParams.has('mode') || url.searchParams.has('autostart')) {
+      url.searchParams.delete('map');
+      url.searchParams.delete('mode');
+      url.searchParams.delete('autostart');
+      window.location.replace(url);
+      return;
+    }
+    engineRef.current?.startGame();
+  }, []);
   const handleOpenGunsmith = useCallback((weaponId: WeaponId) => setGunsmithWeapon(weaponId), []);
   const handleCloseGunsmith = useCallback(() => setGunsmithWeapon(null), []);
   const handleOpenHudEditor = useCallback(() => setHudLayoutDraft(hudLayout), [hudLayout]);
@@ -112,20 +124,21 @@ export default function App() {
     setHudLayoutDraft(null);
   }, [hudLayoutDraft]);
   const handleCancelHudLayout = useCallback(() => setHudLayoutDraft(null), []);
-  const handleMultiplayer = useCallback(() => {
-    // Switch to the multiplayer map and connect to the ws server
-    engineRef.current?.startGame();
+  const handleMultiplayer = useCallback(() => setMultiplayerLobbyOpen(true), []);
+  const handleSelectMultiplayerMap = useCallback((mapId: string) => {
     const url = new URL(window.location.href);
-    url.searchParams.set('map', 'porto');
-    window.history.replaceState(null, '', url.toString());
+    url.searchParams.set('map', mapId);
+    url.searchParams.set('mode', 'multiplayer');
+    url.searchParams.set('autostart', '1');
+    window.location.replace(url);
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mode') !== 'multiplayer') return;
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${proto}//${window.location.hostname}:3001`;
-    try {
-      const ws = new WebSocket(wsUrl);
-      (window as unknown as Record<string, unknown>).__multiplayerWs = ws;
-    } catch {
-      // Multiplayer server not running — fall back to solo
-    }
+    const websocket = new WebSocket(`${proto}//${window.location.hostname}:3001`);
+    return () => websocket.close();
   }, []);
   const handlePause = useCallback(() => engineRef.current?.pauseGame(), []);
   const handleResume = useCallback(() => engineRef.current?.resumeGame(), []);
@@ -202,6 +215,12 @@ export default function App() {
       {hud?.phase === 'title' && (
         <>
           <TitleScreen onStart={handleStart} onMultiplayer={handleMultiplayer} />
+          {multiplayerLobbyOpen && (
+            <MultiplayerLobby
+              onSelect={handleSelectMultiplayerMap}
+              onBack={() => setMultiplayerLobbyOpen(false)}
+            />
+          )}
           <button
             type="button"
             onClick={() => handleOpenGunsmith('mk18-blackout')}
