@@ -25,18 +25,19 @@ const BOLT_NODE_NAMES = ['Charging_Handle', 'Bolt', 'Slide', 'Pump', 'Cylinder',
 const BOLT_NODE_NAMES_EXTENDED = [...BOLT_NODE_NAMES, 'Fore_End', 'Stock'];
 const MAG_NODE_NAMES = ['Magazine'];
 
-// Per-weapon viewmodel tuning: scale (GLBs are real-world size) and hand offset
-const WEAPON_FIT: Record<string, { scale: number; x: number; y: number; z: number }> = {
-  'mk18-blackout': { scale: 0.55, x: 0.0, y: -0.02, z: 0.08 },
-  'corp-9':        { scale: 0.80, x: 0.0, y: -0.02, z: 0.04 },
-  'mp5-tactical':  { scale: 0.60, x: 0.0, y: -0.02, z: 0.06 },
-  'm870-breacher': { scale: 0.50, x: 0.0, y: -0.02, z: 0.08 },
-  'l96-ghost':     { scale: 0.42, x: 0.0, y: -0.02, z: 0.10 },
-  'akr-74':        { scale: 0.52, x: 0.0, y: -0.02, z: 0.08 },
-  'vector-9':      { scale: 0.62, x: 0.0, y: -0.02, z: 0.05 },
-  'breach-12':     { scale: 0.52, x: 0.0, y: -0.02, z: 0.08 },
-  'longbow-dmr':   { scale: 0.45, x: 0.0, y: -0.02, z: 0.10 },
-  'judge-357':     { scale: 0.78, x: 0.0, y: -0.02, z: 0.04 },
+// Viewmodel normalization: all GLBs are real-world size but must fit a consistent
+// first-person frame. Target bounding-box length (Z extent) in metres after scale.
+const VIEWMODEL_TARGET_Z: Record<string, number> = {
+  'mk18-blackout': 0.55,
+  'corp-9':        0.28,
+  'mp5-tactical':  0.42,
+  'm870-breacher': 0.60,
+  'l96-ghost':     0.70,
+  'akr-74':        0.55,
+  'vector-9':      0.38,
+  'breach-12':     0.55,
+  'longbow-dmr':   0.62,
+  'judge-357':     0.26,
 };
 
 export function findBoltNode(root: THREE.Group): THREE.Object3D | null {
@@ -69,11 +70,13 @@ export function loadWeaponGlb(weaponId: WeaponId): Promise<WeaponGlbResult | nul
     // Compute bounding box and adjust so the grip/receiver aligns with the procedural hand positions.
     const box = new THREE.Box3().setFromObject(scene);
     const center = box.getCenter(new THREE.Vector3());
-    scene.position.set(-center.x, -box.min.y, -center.z);
-    // Apply per-weapon scale and offset for correct viewmodel framing
-    const fit = WEAPON_FIT[weaponId] ?? { scale: 0.6, x: 0, y: -0.02, z: 0.06 };
-    group.scale.setScalar(fit.scale);
-    group.position.set(fit.x, fit.y, fit.z);
+    scene.position.set(-center.x, -center.y, -center.z);
+    // Normalize: compute the raw Z extent of the rotated model and scale to target
+    const rawBox = new THREE.Box3().setFromObject(scene);
+    const rawZ = rawBox.max.z - rawBox.min.z;
+    const targetZ = VIEWMODEL_TARGET_Z[weaponId] ?? 0.50;
+    const fitScale = rawZ > 0 ? targetZ / rawZ : 0.5;
+    group.scale.setScalar(fitScale);
     group.add(scene);
     scene.traverse((child) => {
       if (child instanceof THREE.Mesh) {
