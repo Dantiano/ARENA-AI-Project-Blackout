@@ -39,44 +39,68 @@ function addHolographicOptic(
 ): void {
   const knobMat = new THREE.MeshStandardMaterial({ color: 0x2e343a, roughness: 0.3, metalness: 0.88, envMapIntensity: 1.0 });
   const emitterMat = new THREE.MeshStandardMaterial({ color: 0x110a08, roughness: 0.15, metalness: 0.5, emissive: 0x992200, emissiveIntensity: 0.4 });
+  const rubberMat = new THREE.MeshStandardMaterial({ color: 0x141618, roughness: 0.95, metalness: 0.0 });
 
-  // Base mount plate spanning the rail
+  // Rail mount with QD quick-detach lever
   group.add(makeBox(0.044, 0.012, 0.085, polymer, ox, oy, oz, false, false));
-  // Left side wall with rectangular window cut
-  group.add(makeBox(0.007, 0.045, 0.080, polymer, ox - 0.024, oy + 0.033, oz, false, false));
-  // Right side wall
-  group.add(makeBox(0.007, 0.045, 0.080, polymer, ox + 0.024, oy + 0.033, oz, false, false));
-  // Top hood with narrowing profile
-  group.add(makeBox(0.054, 0.009, 0.080, polymer, ox, oy + 0.058, oz, false, false));
-  // Bottom shelf (above emitter)
-  group.add(makeBox(0.050, 0.008, 0.078, polymer, ox, oy + 0.012, oz, false, false));
-  // Transparent lens (slightly recessed)
-  const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.038, 0.035), opticGlass);
+  const qdLever = makeBox(0.010, 0.018, 0.016, knobMat, ox + 0.025, oy + 0.002, oz + 0.030, false, false);
+  qdLever.rotation.z = 0.6;
+  group.add(qdLever);
+  // Holographic housing: EXPS3 profile (narrow base, wide mid, narrow top)
+  group.add(makeBox(0.040, 0.014, 0.080, polymer, ox, oy + 0.013, oz, false, false));
+  group.add(makeBox(0.050, 0.030, 0.082, polymer, ox, oy + 0.035, oz, false, false));
+  group.add(makeBox(0.048, 0.020, 0.082, polymer, ox, oy + 0.060, oz, false, false));
+  // Side accessory rail (left, 1913 style with slots)
+  for (let slot = 0; slot < 4; slot++) {
+    group.add(makeBox(0.004, 0.004, 0.008, knobMat, ox - 0.026, oy + 0.030, oz - 0.024 + slot * 0.016, false, false));
+  }
+  // Brightness buttons (side, rubberized)
+  group.add(makeBox(0.006, 0.008, 0.012, rubberMat, ox - 0.027, oy + 0.050, oz + 0.018, false, false));
+  group.add(makeBox(0.006, 0.008, 0.012, rubberMat, ox - 0.027, oy + 0.050, oz + 0.034, false, false));
+  // NV button
+  const nvBtn = new THREE.MeshStandardMaterial({ color: 0x2a3a28, roughness: 0.6, metalness: 0.2 });
+  group.add(makeBox(0.006, 0.006, 0.008, nvBtn, ox - 0.027, oy + 0.050, oz + 0.048, false, false));
+  // Transparent lens with curvature (cylinder segment)
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.040, 16, 1, true, 0, Math.PI), opticGlass);
   lens.position.set(ox, oy + 0.037, oz - 0.038);
+  lens.rotation.x = Math.PI / 2;
   group.add(lens);
-  // Reticle: 68 MOA ring (approximated by a torus) + 1 MOA center dot
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.009, 0.001, 6, 20), reticleDot);
+  // Reticle: 68 MOA ring + 1 MOA dot + hash marks at 3, 6, 9 o'clock
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.009, 0.0008, 8, 24), reticleDot);
   ring.position.set(ox, oy + 0.037, oz - 0.035);
   group.add(ring);
-  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0025, 6, 6), reticleDot);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 8, 8), reticleDot);
   dot.position.set(ox, oy + 0.037, oz - 0.034);
   group.add(dot);
-  // Emitter window at the bottom front (glowing)
+  group.add(makeBox(0.004, 0.001, 0.001, reticleDot, ox - 0.009, oy + 0.037, oz - 0.035, false, false));
+  group.add(makeBox(0.004, 0.001, 0.001, reticleDot, ox + 0.009, oy + 0.037, oz - 0.035, false, false));
+  group.add(makeBox(0.001, 0.004, 0.001, reticleDot, ox, oy + 0.028, oz - 0.035, false, false));
+  // Emitter window (glowing, recessed)
   group.add(makeBox(0.014, 0.008, 0.010, emitterMat, ox, oy + 0.016, oz - 0.038, false, false));
-  // Windage turret (left side)
+  // Windage turret with knurled edge
   const windTurret = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 8), knobMat);
   windTurret.rotation.z = Math.PI / 2;
   windTurret.position.set(ox - 0.028, oy + 0.037, oz + 0.012);
   group.add(windTurret);
-  // Elevation turret (top)
+  // Elevation turret with knurled edge
   const elevTurret = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 8), knobMat);
   elevTurret.position.set(ox, oy + 0.065, oz + 0.012);
   group.add(elevTurret);
+  for (let kn = 0; kn < 8; kn++) {
+    const groove = makeBox(0.002, 0.002, 0.010, knobMat, 0, 0, 0, false, false);
+    groove.position.set(ox + Math.cos(kn * Math.PI / 4) * 0.008, oy + 0.065, oz + 0.012 + Math.sin(kn * Math.PI / 4) * 0.008);
+    groove.rotation.y = kn * Math.PI / 4;
+    group.add(groove);
+  }
   // Battery cap (right side, slightly forward)
   const battCap = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.010, 8), knobMat);
   battCap.rotation.z = Math.PI / 2;
   battCap.position.set(ox + 0.027, oy + 0.037, oz - 0.020);
   group.add(battCap);
+  // Rubber lens cover ring (front, flip-up open state)
+  const lensCover = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.003, 6, 16), rubberMat);
+  lensCover.position.set(ox, oy + 0.037, oz - 0.042);
+  group.add(lensCover);
 }
 
 function addReflexOptic(
@@ -87,32 +111,45 @@ function addReflexOptic(
   reticleDot: THREE.Material,
 ): void {
   const knobMat = new THREE.MeshStandardMaterial({ color: 0x2e343a, roughness: 0.3, metalness: 0.88 });
+  const rubberMat = new THREE.MeshStandardMaterial({ color: 0x141618, roughness: 0.95, metalness: 0.0 });
 
-  // Base mount
+  // Micro T2-style mount with twist-lock base
   group.add(makeBox(0.030, 0.010, 0.055, polymer, ox, oy, oz, false, false));
-  // Left frame wall
-  group.add(makeBox(0.006, 0.030, 0.050, polymer, ox - 0.015, oy + 0.022, oz, false, false));
-  // Right frame wall
-  group.add(makeBox(0.006, 0.030, 0.050, polymer, ox + 0.015, oy + 0.022, oz, false, false));
-  // Top hood
-  group.add(makeBox(0.034, 0.007, 0.050, polymer, ox, oy + 0.038, oz, false, false));
-  // Lens
-  const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.024, 0.022), opticGlass);
-  lens.position.set(ox, oy + 0.025, oz - 0.023);
-  group.add(lens);
-  // Reticle dot
-  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 6, 6), reticleDot);
-  dot.position.set(ox, oy + 0.025, oz - 0.021);
+  group.add(makeBox(0.026, 0.008, 0.040, knobMat, ox, oy + 0.010, oz, false, false));
+  // Cylindrical housing (T2 tube shape)
+  const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.050, 16), polymer);
+  housing.rotation.x = Math.PI / 2;
+  housing.position.set(ox, oy + 0.028, oz);
+  group.add(housing);
+  // Front lens (slightly domed)
+  const frontLens = new THREE.Mesh(new THREE.SphereGeometry(0.015, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), opticGlass);
+  frontLens.rotation.x = -Math.PI / 2;
+  frontLens.position.set(ox, oy + 0.028, oz - 0.025);
+  group.add(frontLens);
+  // Rear lens
+  const rearLens = new THREE.Mesh(new THREE.CircleGeometry(0.014, 16), opticGlass);
+  rearLens.position.set(ox, oy + 0.028, oz + 0.025);
+  rearLens.rotation.y = Math.PI;
+  group.add(rearLens);
+  // Reticle dot (center between lenses)
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0020, 8, 8), reticleDot);
+  dot.position.set(ox, oy + 0.028, oz);
   group.add(dot);
-  // Elevation turret
-  const elev = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.008, 8), knobMat);
-  elev.position.set(ox, oy + 0.043, oz + 0.008);
+  // Elevation turret with click indicator dot
+  const elev = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.010, 10), knobMat);
+  elev.position.set(ox, oy + 0.046, oz);
   group.add(elev);
+  group.add(makeBox(0.002, 0.002, 0.002, reticleDot, ox, oy + 0.051, oz, false, false));
   // Windage turret
   const wind = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.008, 8), knobMat);
   wind.rotation.z = Math.PI / 2;
-  wind.position.set(ox - 0.018, oy + 0.025, oz + 0.008);
+  wind.position.set(ox - 0.018, oy + 0.028, oz);
   group.add(wind);
+  // Rubber flip-up lens cover (front, open state)
+  const cover = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.004, 16), rubberMat);
+  cover.position.set(ox, oy + 0.043, oz - 0.028);
+  cover.rotation.x = -1.2;
+  group.add(cover);
 }
 
 function addIronSights(
@@ -122,25 +159,42 @@ function addIronSights(
   gunmetal: THREE.Material,
   reticleDot: THREE.Material,
 ): void {
-  // Front sight post (tritium-illuminated tip)
-  group.add(makeBox(0.005, 0.018, 0.006, reticleDot, fx, fy + 0.009, fz, false, false));
-  // Left protective wing (curved approximate)
-  const lw = makeBox(0.005, 0.020, 0.018, gunmetal, fx - 0.008, fy + 0.008, fz, false, false);
-  lw.rotation.z = 0.18;
+  // Front sight base block
+  group.add(makeBox(0.024, 0.008, 0.018, gunmetal, fx, fy - 0.004, fz, false, false));
+  // Front sight post (thin with tritium tip)
+  group.add(makeBox(0.004, 0.020, 0.004, gunmetal, fx, fy + 0.011, fz, false, false));
+  group.add(makeBox(0.005, 0.004, 0.005, reticleDot, fx, fy + 0.023, fz, false, false));
+  // Protective ears: proper AK-style angled wings
+  const lw = makeBox(0.005, 0.024, 0.020, gunmetal, fx - 0.008, fy + 0.010, fz, false, false);
+  lw.rotation.z = 0.22;
   group.add(lw);
-  // Right protective wing
-  const rw = makeBox(0.005, 0.020, 0.018, gunmetal, fx + 0.008, fy + 0.008, fz, false, false);
-  rw.rotation.z = -0.18;
+  const rw = makeBox(0.005, 0.024, 0.020, gunmetal, fx + 0.008, fy + 0.010, fz, false, false);
+  rw.rotation.z = -0.22;
   group.add(rw);
-  // Wing top bridge
-  group.add(makeBox(0.020, 0.005, 0.006, gunmetal, fx, fy + 0.017, fz, false, false));
-  // Rear tangent sight block with notch
-  group.add(makeBox(0.028, 0.014, 0.014, gunmetal, rx, ry, rz, false, false));
-  // Rear sight leaf with graduated markings (hinted by side ridges)
-  group.add(makeBox(0.030, 0.005, 0.016, gunmetal, rx, ry + 0.010, rz, false, false));
-  // Notch cut: two side pillars leaving a gap
-  group.add(makeBox(0.006, 0.012, 0.014, gunmetal, rx - 0.008, ry + 0.013, rz, false, false));
-  group.add(makeBox(0.006, 0.012, 0.014, gunmetal, rx + 0.008, ry + 0.013, rz, false, false));
+  // Ear tips curving inward
+  group.add(makeBox(0.006, 0.004, 0.004, gunmetal, fx - 0.004, fy + 0.024, fz, false, false));
+  group.add(makeBox(0.006, 0.004, 0.004, gunmetal, fx + 0.004, fy + 0.024, fz, false, false));
+  // Elevation adjustment drum (threaded cylinder)
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.014, 8), gunmetal);
+  drum.rotation.z = Math.PI / 2;
+  drum.position.set(fx, fy + 0.004, fz);
+  group.add(drum);
+
+  // Rear tangent sight block
+  group.add(makeBox(0.030, 0.012, 0.016, gunmetal, rx, ry - 0.004, rz, false, false));
+  // Rear sight leaf (angled up slightly)
+  const leaf = makeBox(0.030, 0.005, 0.018, gunmetal, rx, ry + 0.008, rz, false, false);
+  leaf.rotation.x = -0.08;
+  group.add(leaf);
+  // Notch cut pillars
+  group.add(makeBox(0.007, 0.012, 0.016, gunmetal, rx - 0.009, ry + 0.013, rz, false, false));
+  group.add(makeBox(0.007, 0.012, 0.016, gunmetal, rx + 0.009, ry + 0.013, rz, false, false));
+  // Slide/locking button on the left
+  group.add(makeBox(0.006, 0.008, 0.010, gunmetal, rx - 0.018, ry + 0.002, rz, false, false));
+  // Graduated markings on the leaf
+  for (let mark = 0; mark < 4; mark++) {
+    group.add(makeBox(0.008, 0.001, 0.002, gunmetal, rx - 0.006 + mark * 0.004, ry + 0.011, rz, false, false));
+  }
 }
 
 /**
@@ -878,6 +932,24 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     const scopeDot = new THREE.Mesh(new THREE.SphereGeometry(0.0025, 6, 6), reticleDot);
     scopeDot.position.set(0, 0.082, -0.10);
     group.add(scopeDot);
+    // Crosshair lines inside scope (fine, subtle)
+    const crossMat = new THREE.MeshBasicMaterial({ color: 0x1a1a1a, transparent: true, opacity: 0.65 });
+    const crossH = new THREE.Mesh(new THREE.PlaneGeometry(0.030, 0.0012), crossMat);
+    crossH.position.set(0, 0.082, -0.10);
+    group.add(crossH);
+    const crossV = new THREE.Mesh(new THREE.PlaneGeometry(0.0012, 0.030), crossMat);
+    crossV.position.set(0, 0.082, -0.10);
+    group.add(crossV);
+    // Rubber eye cup at rear of scope
+    const eyeCup = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.021, 0.018, 14), new THREE.MeshStandardMaterial({ color: 0x141618, roughness: 0.95, metalness: 0.0 }));
+    eyeCup.rotation.x = Math.PI / 2;
+    eyeCup.position.set(0, 0.082, 0.14);
+    group.add(eyeCup);
+    // Parallax/Side focus knob (left side of scope)
+    const parallax = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.014, 10), scopeMat);
+    parallax.rotation.z = Math.PI / 2;
+    parallax.position.set(-0.028, 0.082, -0.14);
+    group.add(parallax);
     // Diopter adjustment ring at rear
     const diopter = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.016, 12), scopeMat);
     diopter.rotation.x = Math.PI / 2;
@@ -1104,6 +1176,19 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     const dmrDot = new THREE.Mesh(new THREE.SphereGeometry(0.0025, 6, 6), reticleDot);
     dmrDot.position.set(0, 0.062, -0.08);
     group.add(dmrDot);
+    // Crosshair lines inside scope
+    const crossMat = new THREE.MeshBasicMaterial({ color: 0x1a1a1a, transparent: true, opacity: 0.65 });
+    const crossH = new THREE.Mesh(new THREE.PlaneGeometry(0.030, 0.0012), crossMat);
+    crossH.position.set(0, 0.062, -0.08);
+    group.add(crossH);
+    const crossV = new THREE.Mesh(new THREE.PlaneGeometry(0.0012, 0.030), crossMat);
+    crossV.position.set(0, 0.062, -0.08);
+    group.add(crossV);
+    // Rubber eye cup
+    const dmrEyeCup = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.021, 0.014, 14), new THREE.MeshStandardMaterial({ color: 0x141618, roughness: 0.95, metalness: 0.0 }));
+    dmrEyeCup.rotation.x = Math.PI / 2;
+    dmrEyeCup.position.set(0, 0.062, 0.08);
+    group.add(dmrEyeCup);
     // Sun shade
     const dmrShade = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.04, 12), gunmetal);
     dmrShade.rotation.x = Math.PI / 2;
