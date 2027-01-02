@@ -967,3 +967,61 @@ com feedback claro, spread correto e FPS estável.
 ```
 
 Se esse pacote passar, o jogo tem base real para multiplayer competitivo.
+
+---
+
+## 21. Referências visuais e técnicas
+
+### 21.1 Método de uso
+
+As referências abaixo não são assets para copiar. Elas servem para extrair três informações:
+
+1. **Leitura visual:** silhueta, âncora de mira, uso do espaço na tela e hierarquia do HUD.
+2. **Ritmo:** tempo de entrada, cancelamento, recuperação e sensação de controle.
+3. **Arquitetura:** que parte simula no servidor, que parte prevê no cliente e que parte é apenas apresentação.
+
+Nenhuma imagem, modelo, áudio ou trecho de código com licença incompatível entra no repositório.
+
+### 21.2 Referências visuais
+
+| Referência | Foco visual | Aplicação em PROJECT BLACKOUT |
+|---|---|---|
+| [SCUF — Slide Cancel em Warzone](https://www.scufgaming.com/us/en/gaming/games/warzone/how-to-slide-cancel-in-warzone/) | Sequência de inputs e retenção de momentum | Validar sprint → slide → jump sem prejudicar a mira. |
+| [Shacknews — Slide Cancel em MW3](https://www.shacknews.com/article/137778/how-to-slide-cancel-call-of-duty-modern-warfare-3) | Janela curta de cancelamento e retorno à mira | Definir buffer de crouch/jump e queda de velocidade. |
+| [Twinfinite — Slide Cancel em MW3](https://twinfinite.net/call-of-duty/what-is-slide-canceling-in-call-of-duty-mw3-movement-feature-explained/) | Diferença entre PC e controle | Mapear touch, teclado, gamepad e deadzone radial. |
+| [Eurogamer — reação ao movimento acelerado](https://www.eurogamer.net/call-of-duty-modern-warfare-4-beta-player-reaction) | Risco de slide spam e TTK curto | Limitar energia, punir cancelamento cedo demais e reequilibrar TTK. |
+| [GameSpot — patch notes de COD Mobile](https://www.gamespot.com/articles/call-of-duty-mobile-season-9-is-live-patch-notes-detail-halloween-event-and-weapon-balancing/1100-6497325/) | Ajustes reais de dano, recoil, ADS e mobilidade | Criar tabela de balanceamento por arma e faixa de distância. |
+| [Guia comunitário de Gunsmith em COD Mobile](https://www.reddit.com/r/CallOfDutyMobile/wiki/gunsmithing_guide/) | Stats de hip fire, ADS, mobilidade, controle, TTK e reload | Alinhar Gunsmith, preview de stats e efeito real no runtime. |
+| [DoteSports — retorno de slide/reload cancel](https://dotesports.com/call-of-duty/news/modern-warfare-3-dev-officially-confirms-return-of-slide-reload-canceling) | Cancelamento como ferramenta de combate, não exploit | Liberar cancelamento apenas quando estado e animação forem consistentes. |
+| [VideoGamer — slide e reload cancel em MW3](https://www.videogamer.com/news/mw3-reload-cancel/) | Transição reload → troca → tiro | Definir janela de cancelamento e evitar recarga instantânea injusta. |
+
+**Leitura visual alvo:** arma ancorada próximo ao eixo central, viewmodel com parallax forte, HUD limpo nas bordas, feedback central curto e controles de ação nos cantos inferiores.
+
+### 21.3 Referências técnicas
+
+| Fonte | Valor técnico | Uso imediato |
+|---|---|---|
+| [YheChen/FPS — servidor autoritativo de referência](https://github.com/YheChen/FPS) | Tick fixo, predição, reconciliação, interpolação e lag compensation | Modelo arquitetural para o multiplayer autoritativo. |
+| [Source Multiplayer Networking](https://developer.valvesoftware.com/wiki/Source_Multiplayer_Networking) | Snapshot, interpolação de entidades, predição local e rewind de hit | Ajustar janela de lag compensation e correção suave. |
+| [Colyseus Prediction](https://github.com/colyseus/colyseus/blob/master/PREDICTION.md) | Mesma função de simulação no cliente e servidor | Evitar divergência entre predição e estado autoritativo. |
+| [Design de servidor de estado em tempo real](https://chiraghasija.cc/posts/design-real-time-multiplayer-game-state-server-system-design/) | Compressão delta, interesse por área e alvo de latência | Reduzir bandwidth sem perder responsividade. |
+| [Client-side prediction and lag compensation](https://bubble.ro/2026/08/20/client-side-prediction-and-lag-compensation-the-illusion-of-a-local-game/) | Rollback, replay de inputs e janela de compensação | Definir limites anti-teleporte e tratamento de perda de pacote. |
+
+### 21.4 Decisões reforçadas
+
+1. **Movimento é simulação, não só animação.** Velocidade, colisão, hitbox e janela de cancelamento devem mudar no estado lógico.
+2. **Cancelamento precisa de custo.** Momentum, stamina ou recuperação impedem spam infinito.
+3. **Gunplay precisa de três camadas.** Determinismo no servidor, feedback no cliente e tuning por arma nas regras compartilhadas.
+4. **Netcode segue servidores autoritativos.** O cliente envia input; o servidor decide posição, dano, reload, hit e score.
+5. **Visual é validado por teste.** Cada referência vira um critério objetivo: janela de input, FPS alvo, legibilidade do HUD ou silhueta do viewmodel.
+
+### 21.5 Próximo pacote de referência
+
+| Pacote | Referência prioritária | Saída esperada |
+|---|---|---|
+| Movement feel | Clip com slide cancel em 60 fps | Tabela de tempo: início, janela útil, cancelamento e recuperação. |
+| ADS/viewmodel | Captura por classe de arma | Pose hip, pose ADS, FOV, sway e escondeirito por classe. |
+| Reload cancel | Captura comparando cancelar cedo e tarde | Estado lógico: mag antigo, mag novo, ponto sem retorno e som. |
+| Melee | Referência de ângulo e alcance | Hitbox frontal, lateral e backstab com dano distinto. |
+| HUD mobile | Layout de 2, 3 e 4 dedos | Zonas seguras, tamanhos mínimos, opacidade e reordenação. |
+| Netcode | Servidor autoritativo de referência | Tick fixo, buffer de input, snapshot, reconciliação e lag comp. |
