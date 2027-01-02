@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FpsAudio } from './audio';
+import { getPortraitFactor } from './viewmodel';
 import { getLevelById } from './levelDataPool';
 import { loadWeaponGlb } from './weaponModelLoader';
 import {
@@ -17,6 +18,10 @@ import {
   HEALTH_REGEN_RATE_PCT_SEC,
   type GunplayState,
 } from './gunplay';
+import {
+  getViewModelPose,
+  getViewModelRenderFov,
+} from './viewmodel';
 import {
   applyCodmHitZoneDamage,
   computeCodmSpreadDeg,
@@ -2476,17 +2481,8 @@ export class FpsEngine {
       this.camera.updateProjectionMatrix();
     }
 
-    // Independent ViewModel FOV (keeps weapon proportions crisp at 65°–105° world FOV + user offset)
-    const portraitFactor = Math.max(0, Math.min(1, (1.1 - this.camera.aspect) / 0.65));
-    const baseVmFov = 54 + this.settings.vmFovOffset + portraitFactor * 12;
-    const adsVmFov =
-      this.activeWeaponId === 'mk18-blackout'
-        ? 46
-        : this.activeWeaponId === 'mp5-tactical'
-          ? 48
-          : this.activeWeaponId === 'l96-ghost'
-            ? 38
-            : 50;
+    // Per-weapon viewmodel FOV keeps proportions stable while the world camera zooms.
+    const portraitFactor = getPortraitFactor(this.camera.aspect);
     const vmActionFov = this.settings.dynamicFovEnabled
       ? this.player.sliding
         ? 3.5
@@ -2495,7 +2491,7 @@ export class FpsEngine {
           : 0
       : 0;
     const targetVmFov =
-      THREE.MathUtils.lerp(baseVmFov, adsVmFov, this.adsBlend) + vmActionFov;
+      getViewModelRenderFov(this.activeWeaponId, this.adsBlend, this.camera.aspect, this.settings.vmFovOffset) + vmActionFov;
     if (Math.abs(this.weaponCamera.fov - targetVmFov) > 0.05) {
       this.weaponCamera.fov = damp(this.weaponCamera.fov, targetVmFov, 14, dt);
       this.weaponCamera.updateProjectionMatrix();
@@ -2509,33 +2505,18 @@ export class FpsEngine {
     const activeModel = this.weaponModels.get(this.activeWeaponId);
     if (activeModel) {
       const id = this.activeWeaponId;
-      const hipX = (id === 'm9-blackout' ? 0.145 : id === 'mp5-tactical' ? 0.15 : 0.155) - portraitFactor * 0.055;
-      const hipY = (id === 'm9-blackout' ? -0.118 : id === 'mp5-tactical' ? -0.12 : -0.125) - portraitFactor * 0.015;
-      const hipZ = (id === 'l96-ghost' ? -0.3 : id === 'mp5-tactical' ? -0.32 : -0.34) - portraitFactor * 0.04;
-      const adsX = 0;
-      const adsY =
-        id === 'mk18-blackout'
-          ? -0.078
-          : id === 'mp5-tactical'
-            ? -0.064
-            : id === 'm870-breacher'
-              ? -0.062
-              : id === 'l96-ghost'
-                ? -0.084
-                : -0.054;
-      const adsZ = id === 'mk18-blackout' ? -0.26 : id === 'mp5-tactical' ? -0.24 : -0.3;
-
+      const viewPose = getViewModelPose(id, this.adsBlend, this.camera.aspect);
       const equipDip = spec.equipTimeSec > 0 ? (weapon.equipTimer / spec.equipTimeSec) * 0.24 : 0;
 
       this.weaponRoot.position.set(
-        THREE.MathUtils.lerp(hipX, adsX, this.adsBlend) + motionOut.weaponOffsetX,
-        THREE.MathUtils.lerp(hipY, adsY, this.adsBlend) + motionOut.weaponOffsetY - equipDip,
-        THREE.MathUtils.lerp(hipZ, adsZ, this.adsBlend) + motionOut.weaponOffsetZ,
+        viewPose.position[0] + motionOut.weaponOffsetX,
+        viewPose.position[1] + motionOut.weaponOffsetY - equipDip,
+        viewPose.position[2] + motionOut.weaponOffsetZ,
       );
       this.weaponRoot.rotation.set(
-        motionOut.weaponRotX,
-        motionOut.weaponRotY,
-        motionOut.weaponRotZ,
+        viewPose.rotation[0] + motionOut.weaponRotX,
+        viewPose.rotation[1] + motionOut.weaponRotY,
+        viewPose.rotation[2] + motionOut.weaponRotZ,
       );
 
       // Muzzle flash visibility & spring-driven slide/bolt/pump reciprocation
