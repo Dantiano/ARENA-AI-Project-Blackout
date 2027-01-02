@@ -3,11 +3,17 @@ License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 
 Files:
 - assault-rifle.glb
+- battle-rifle.glb
+- bullpup-rifle.glb
 - combat-knife.glb
+- marksman-rifle.glb
+- micro-smg.glb
 - pistol.glb
 - pump-shotgun.glb
 - revolver.glb
 - sniper-rifle.glb
 - submachine-gun.glb
+- suppressed-smg.glb
+- tactical-pump-shotgun.glb
 
 Credit required: "Weapon models" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
