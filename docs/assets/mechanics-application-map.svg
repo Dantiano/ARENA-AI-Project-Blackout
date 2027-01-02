@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111827"/>
+      <stop offset="1" stop-color="#0a0f14"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#253849"/>
+      <stop offset="1" stop-color="#172129"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#4fd1c5" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#grid)"/>
+  <text x="60" y="82" fill="#e8f6ff" font-family="Inter,Arial,sans-serif" font-size="44" font-weight="800">MECHANICS APPLICATION MAP</text>
+  <text x="62" y="116" fill="#8ee0d8" font-family="Inter,Arial,sans-serif" font-size="20">Entrada → Simulação → Apresentação → Persistência/Rede</text>
+
+  <g transform="translate(60 180)">
+    <rect width="640" height="220" rx="18" fill="url(#card)" stroke="#60a5fa"/>
+    <text x="30" y="50" fill="#f5f8fa" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700">CAMADA DE ENTRADA</text>
+    <text x="30" y="94" fill="#e0ecff" font-family="Inter,Arial,sans-serif" font-size="18">Teclado · Mouse · Touch · Gamepad</text>
+    <text x="30" y="130" fill="#e0ecff" font-family="Inter,Arial,sans-serif" font-size="18">Input buffer · Edge detection · Toggle/Hold</text>
+    <text x="30" y="166" fill="#8ee0d8" font-family="Inter,Arial,sans-serif" font-size="16">Sempre registra intenção antes da simulação.</text>
+  </g>
+
+  <g transform="translate(900 180)">
+    <rect width="640" height="220" rx="18" fill="url(#card)" stroke="#f5a524"/>
+    <text x="30" y="50" fill="#f5f8fa" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700">CAMADA DE SIMULAÇÃO</text>
+    <text x="30" y="94" fill="#ffedd5" font-family="Inter,Arial,sans-serif" font-size="18">Movimento · Física · Arma · Dano · IA</text>
+    <text x="30" y="130" fill="#ffedd5" font-family="Inter,Arial,sans-serif" font-size="18">Slide · Dive · Mantle · ADS · Recoil · Melee</text>
+    <text x="30" y="166" fill="#8ee0d8" font-family="Inter,Arial,sans-serif" font-size="16">A regra precisa ser determinística e testável.</text>
+  </g>
+
+  <g transform="translate(60 450)">
+    <rect width="640" height="220" rx="18" fill="url(#card)" stroke="#f472b6"/>
+    <text x="30" y="50" fill="#f5f8fa" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700">APRESENTAÇÃO</text>
+    <text x="30" y="94" fill="#fce7f3" font-family="Inter,Arial,sans-serif" font-size="18">Câmera · Viewmodel · FX · Áudio · HUD</text>
+    <text x="30" y="130" fill="#fce7f3" font-family="Inter,Arial,sans-serif" font-size="18">Hitmarker · Vinheta · Haptic · Slow-mo</text>
+    <text x="30" y="166" fill="#8ee0d8" font-family="Inter,Arial,sans-serif" font-size="16">Nunca decide resultado, apenas comunica.</text>
+  </g>
+
+  <g transform="translate(900 450)">
+    <rect width="640" height="220" rx="18" fill="url(#card)" stroke="#34d399"/>
+    <text x="30" y="50" fill="#f5f8fa" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700">PERSISTÊNCIA / REDE</text>
+    <text x="30" y="94" fill="#d1fae5" font-family="Inter,Arial,sans-serif" font-size="18">Progressão local · Servidor autoritativo</text>
+    <text x="30" y="130" fill="#d1fae5" font-family="Inter,Arial,sans-serif" font-size="18">Snapshot · Predição · Reconciliação</text>
+    <text x="30" y="166" fill="#8ee0d8" font-family="Inter,Arial,sans-serif" font-size="16">No PvP, o servidor valida e decide.</text>
+  </g>
+
+  <g transform="translate(60 730)">
+    <rect width="1480" height="120" rx="18" fill="url(#card)" stroke="#38bdf8"/>
+    <text x="30" y="48" fill="#f5f8fa" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700">REGRA CENTRAL</text>
+    <text x="30" y="88" fill="#e0f2fe" font-family="Inter,Arial,sans-serif" font-size="18">A mecânica é aceita quando simulação, feedback, teste e rede concordam.</text>
+  </g>
+</svg>

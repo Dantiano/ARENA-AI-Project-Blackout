@@ -76,6 +76,7 @@ npm test        # Node test runner via tsx
 
 - [Framework de design e produção inspirado em Contract Wars](docs/CONTRACT_WARS_DESIGN_FRAMEWORK.md)
 - [Brainstorm completo e revisão de aderência do jogo](docs/GAME_DEVELOPMENT_BRAINSTORM.md)
+- [Estudo aplicado das mecânicas](docs/MECHANICS_APPLICATION_STUDY.md)
 - [Prompt operacional e ordens de desenvolvimento para Arena AI](docs/ARENA_AI_EXECUTION_ORDER.md)
 - [Prompt-mestre técnico](docs/DEVELOPMENT_PROMPT.md)
 - [Plano de teste Android WebView](docs/ANDROID_WEBVIEW_TEST_PLAN.md)
