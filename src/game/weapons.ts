@@ -1,4 +1,5 @@
 import type { TargetRuntime, TargetSpec, WeaponId, WeaponInstanceState, WeaponSpec, WeaponSummary } from './types';
+import { CODM_GUNPLAY_PROFILES, computeCodmSpreadDeg, type CodmSpreadContext } from './codmGunplay';
 import { NO_MODIFIERS, type AttachmentModifiers } from './weaponLoadout';
 
 /**
@@ -307,7 +308,7 @@ export function stepWeapon(
 
   state.cooldownTimer = Math.max(0, state.cooldownTimer - safeDt);
   state.equipTimer = Math.max(0, state.equipTimer - safeDt);
-  state.recoilBloom = Math.max(0, state.recoilBloom - safeDt * 2.8);
+  state.recoilBloom = Math.max(0, state.recoilBloom - safeDt * CODM_GUNPLAY_PROFILES[state.id].fireBloomRecovery);
 
   if (state.reloadTimer > 0) {
     state.reloadTimer = Math.max(0, state.reloadTimer - safeDt);
@@ -366,8 +367,10 @@ export function tryFireWeapon(
   aiming: boolean,
   rng: () => number = Math.random,
   modifiers: AttachmentModifiers = NO_MODIFIERS,
+  context: CodmSpreadContext = {},
 ): FireResult {
   const spec = WEAPON_SPECS[state.id];
+  const codmProfile = CODM_GUNPLAY_PROFILES[state.id];
   if (spec.fireMode === 'auto' ? !(triggerHeld || triggerJustPressed) : !triggerJustPressed) {
     return { fired: false, reason: 'semi_hold' };
   }
@@ -379,9 +382,14 @@ export function tryFireWeapon(
   state.ammoInMag -= 1;
   state.cooldownTimer = 60 / (spec.fireRateRpm * Math.max(0.1, modifiers.fireRateMul));
 
-  const baseSpread = (aiming ? spec.spreadAdsDeg : spec.spreadHipDeg) * Math.max(0.1, modifiers.accuracyMul);
-  const spreadDeg = baseSpread + state.recoilBloom * (aiming ? 0.5 : 1.15);
-  state.recoilBloom = Math.min(2.4, state.recoilBloom + 0.42);
+  const spreadDeg = computeCodmSpreadDeg(
+    spec.spreadHipDeg,
+    spec.spreadAdsDeg,
+    codmProfile,
+    { aiming, recoilBloom: state.recoilBloom, ...context },
+    modifiers,
+  );
+  state.recoilBloom = Math.min(2.4, state.recoilBloom + codmProfile.fireBloomAdd);
 
   const yawSign = rng() * 2 - 1;
   const recoilPitchRad = (spec.recoilPitchDeg * Math.PI) / (180 * Math.max(0.1, modifiers.controlMul));

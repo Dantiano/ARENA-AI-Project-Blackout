@@ -18,6 +18,15 @@ import {
   type GunplayState,
 } from './gunplay';
 import {
+  applyCodmHitZoneDamage,
+  computeCodmSpreadDeg,
+  getAdsDampRate,
+  getCodmGunplayProfile,
+  getSprintToFireSec,
+  getCodmHitZoneLabel,
+  resolveCodmHitZone,
+} from './codmGunplay';
+import {
   buildBarbedFence,
   buildContainer,
   buildCrateCluster,
@@ -2093,7 +2102,7 @@ export class FpsEngine {
     this.proneJustPressed = false;
     this.diveJustPressed = false;
 
-    const moveSpeedMult = (aiming ? spec.moveSpeedMult * 0.62 : spec.moveSpeedMult) * Math.max(0.1, loadoutMods.mobilityMul);
+    const moveSpeedMult = (aiming ? spec.moveSpeedMult * getCodmGunplayProfile(this.activeWeaponId).adsMoveSpeedMul : spec.moveSpeedMult) * Math.max(0.1, loadoutMods.mobilityMul);
     const stepP = stepPlayer(
       this.player,
       moveInput,
@@ -2216,7 +2225,20 @@ export class FpsEngine {
       cancelReload(weapon);
       this.audio.cancelReloadSequence();
     }
-    const fireRes = tryFireWeapon(weapon, triggerHeld, fireJust, aiming, undefined, loadoutMods);
+    const firingSpeedMs = Math.hypot(this.player.velocity.x, this.player.velocity.z);
+    if (fireJust && this.player.sprinting) {
+      weapon.cooldownTimer = Math.max(
+        weapon.cooldownTimer,
+        getSprintToFireSec(this.activeWeaponId, loadoutMods),
+      );
+    }
+    const fireRes = tryFireWeapon(weapon, triggerHeld, fireJust, aiming, undefined, loadoutMods, {
+      moving: firingSpeedMs > 0.5,
+      sprinting: this.player.sprinting,
+      sliding: this.player.sliding,
+      crouching: this.player.stance === 'crouch',
+      prone: this.player.stance === 'prone',
+    });
     this.fireJustPressed = false;
 
     if (fireRes.fired) {
@@ -2294,6 +2316,13 @@ export class FpsEngine {
           this.player.hp = Math.max(0, this.player.hp - shotRes.damage);
           registerPlayerDamage(this.gunplay, this.elapsedSec);
           this.playerDamageFlashSec = 0.35;
+          const codmProfile = getCodmGunplayProfile(this.activeWeaponId);
+          const flinchScale = codmProfile.flinchScale * (0.35 + 0.65 * this.settings.cameraShakeScale);
+          applyLookDelta(
+            this.player,
+            (Math.random() - 0.5) * 0.014 * flinchScale,
+            -(0.008 + Math.random() * 0.008) * flinchScale,
+          );
           const dx = shot.originX - this.player.position.x;
           const dz = shot.originZ - this.player.position.z;
           const dLen = Math.hypot(dx, dz) || 1;
@@ -2341,7 +2370,12 @@ export class FpsEngine {
     this.hitMarkerTimer = Math.max(0, this.hitMarkerTimer - dt);
     this.trauma = Math.max(0, this.trauma - dt * 2.6);
     this.muzzleFlashTimer = Math.max(0, this.muzzleFlashTimer - dt);
-    this.adsBlend = damp(this.adsBlend, aiming ? 1 : 0, 15, dt);
+    this.adsBlend = damp(
+      this.adsBlend,
+      aiming ? 1 : 0,
+      getAdsDampRate(this.activeWeaponId, loadoutMods),
+      dt,
+    );
 
     if (stepP.supineChanged) {
       this.audio.playProneShift();
@@ -2662,8 +2696,10 @@ export class FpsEngine {
       if (targetHit) {
         const target = this.targetRuntimes.find((t) => t.id === targetHit.boxId);
         if (target) {
-          const isHeadshot = targetHit.point.y >= target.collider.minY + 1.38;
-          const hitRes = applyHitToTarget(target, damage, isHeadshot);
+          const hitZone = resolveCodmHitZone(targetHit.point.y, target.collider.minY, target.collider.maxY);
+          const isHeadshot = hitZone === 'head';
+          const zoneDamage = applyCodmHitZoneDamage(damage, hitZone, getCodmGunplayProfile(this.activeWeaponId));
+          const hitRes = applyHitToTarget(target, zoneDamage, false);
           anyHit = true;
           this.hitMarkerTimer = hitRes.eliminated ? 0.28 : 0.16;
           if (hitRes.eliminated) {
@@ -2672,7 +2708,7 @@ export class FpsEngine {
             this.registerElimination(isHeadshot, false);
           }
           this.lastHitDistance = Math.round(targetHit.distance);
-          this.lastHitZone = isHeadshot ? 'Cabeça' : 'Corpo';
+          this.lastHitZone = getCodmHitZoneLabel(hitZone);
           this.spawnImpactSparks(
             targetHit.point.x,
             targetHit.point.y,
@@ -3080,6 +3116,7 @@ export class FpsEngine {
     this.lastHudEmitMs = now;
 
     const wState = this.inventory[this.activeWeaponId];
+    const spec = WEAPON_SPECS[this.activeWeaponId];
     const aiming = this.isAiming();
     const speedMs = Math.hypot(this.player.velocity.x, this.player.velocity.z);
     const headingDeg = (((-this.player.yaw * 180) / Math.PI) % 360 + 360) % 360;
@@ -3118,7 +3155,21 @@ export class FpsEngine {
       activeWeapon: summarizeWeapon(wState),
       weapons: WEAPON_ORDER.map((id) => summarizeWeapon(this.inventory[id])),
       aiming,
-      spreadFactor: aiming ? 0.45 * Math.max(0.1, this.getLoadoutModifiers(this.activeWeaponId).accuracyMul) : Math.min(2.2, (0.9 + wState.recoilBloom * 0.55 + (speedMs > 1.2 ? 0.35 : 0)) * Math.max(0.1, this.getLoadoutModifiers(this.activeWeaponId).accuracyMul)),
+      spreadFactor: (() => {
+        const codmProfile = getCodmGunplayProfile(this.activeWeaponId);
+        const loadoutMods = this.getLoadoutModifiers(this.activeWeaponId);
+        const spreadDeg = computeCodmSpreadDeg(spec.spreadHipDeg, spec.spreadAdsDeg, codmProfile, {
+          aiming,
+          moving: speedMs > 0.5,
+          sprinting: this.player.sprinting,
+          sliding: this.player.sliding,
+          crouching: this.player.stance === 'crouch',
+          prone: this.player.stance === 'prone',
+          recoilBloom: wState.recoilBloom,
+        }, loadoutMods);
+        const baseline = aiming ? spec.spreadAdsDeg : spec.spreadHipDeg;
+        return Math.min(2.4, Math.max(0.12, spreadDeg / Math.max(0.01, baseline)));
+      })(),
       shotsFired: this.shotsFired,
       shotsHit: this.shotsHit,
       targetsCleared: this.targetsCleared,
