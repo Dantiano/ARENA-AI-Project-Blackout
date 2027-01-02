@@ -1,0 +1,14 @@
+Operator 3D models downloaded from vinish.dev/free-3d-models/soldiers
+License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+Files:
+- combat-medic.glb
+- desert-soldier.glb
+- field-officer.glb
+- infantry-soldier.glb
+- military-pilot.glb
+- tank-crewman.glb
+
+All models are rigged (19-bone humanoid) with 3 embedded animation clips (idle, walk, run).
+
+Credit required: "Soldier models" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
