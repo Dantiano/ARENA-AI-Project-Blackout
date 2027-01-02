@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101820"/>
+      <stop offset="1" stop-color="#0a0f14"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#223040"/>
+      <stop offset="1" stop-color="#172129"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#4fd1c5" stroke-opacity="0.07" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#bg)"/>
+  <rect width="1600" height="1000" fill="url(#grid)"/>
+  <text x="60" y="82" fill="#e8f6ff" font-family="Inter,Arial,sans-serif" font-size="46" font-weight="800">PROJECT BLACKOUT — DEVELOPMENT BRAINSTORM</text>
+  <text x="62" y="116" fill="#8ee0d8" font-family="Inter,Arial,sans-serif" font-size="20">Movimento · Gunplay · Informação · Progressão · Multiplayer · Mobile</text>
+
+  <g transform="translate(60 180)">
+    <rect width="420" height="240" rx="18" fill="url(#card)" stroke="#4fd1c5"/>
+    <text x="28" y="48" fill="#f5f8fa" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700">MASTER LOOP</text>
+    <text x="28" y="92" fill="#cbeef0" font-family="Inter,Arial,sans-serif" font-size="17">Ler ameaça → reposicionar → engajar</text>
+    <text x="28" y="124" fill="#cbeef0" font-family="Inter,Arial,sans-serif" font-size="17">Feedback → confirmar kill → rotar</text>
+    <text x="28" y="156" fill="#cbeef0" font-family="Inter,Arial,sans-serif" font-size="17">Recarregar → escolher rota → repetir</text>
+    <text x="28" y="200" fill="#8ee0d8" font-family="Inter,Arial,sans-serif" font-size="16">Cada loop deve ser rápido, legível e recompensador.</text>
+  </g>
+
+  <g transform="translate(530 180)">
+    <rect width="420" height="240" rx="18" fill="url(#card)" stroke="#f5a524"/>
+    <text x="28" y="48" fill="#f5f8fa" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700">GUNPLAY</text>
+    <text x="28" y="92" fill="#ffedd5" font-family="Inter,Arial,sans-serif" font-size="17">Movimento · Stance · ADS · Bloom</text>
+    <text x="28" y="124" fill="#ffedd5" font-family="Inter,Arial,sans-serif" font-size="17">TTK · Hitzone · Recoil · Mobilidade</text>
+    <text x="28" y="156" fill="#ffedd5" font-family="Inter,Arial,sans-serif" font-size="17">Som · Câmera · Viewmodel · Haptic</text>
+    <text x="28" y="200" fill="#f5a524" font-family="Inter,Arial,sans-serif" font-size="16">Nenhuma arma vive sem identidade e contra-jogo.</text>
+  </g>
+
+  <g transform="translate(1000 180)">
+    <rect width="540" height="240" rx="18" fill="url(#card)" stroke="#60a5fa"/>
+    <text x="28" y="48" fill="#f5f8fa" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700">MOVIMENTO</text>
+    <text x="28" y="92" fill="#e0ecff" font-family="Inter,Arial,sans-serif" font-size="17">Sprint · Jump · Slide · Cancel · Dive</text>
+    <text x="28" y="124" fill="#e0ecff" font-family="Inter,Arial,sans-serif" font-size="17">Mantle · Omnimovement · Buffer</text>
+    <text x="28" y="156" fill="#e0ecff" font-family="Inter,Arial,sans-serif" font-size="17">Landing · FOV · Roll · Spread</text>
+    <text x="28" y="200" fill="#60a5fa" font-family="Inter,Arial,sans-serif" font-size="16">Momentum é expressão, mas sempre cobra risco.</text>
+  </g>
+
+  <g transform="translate(60 470)">
+    <rect width="540" height="230" rx="18" fill="url(#card)" stroke="#a78bfa"/>
+    <text x="28" y="48" fill="#f5f8fa" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700">SISTEMAS</text>
+    <text x="28" y="92" fill="#ede9fe" font-family="Inter,Arial,sans-serif" font-size="17">Operadores · Arsenal · Gunsmith · Inventário</text>
+    <text x="28" y="124" fill="#ede9fe" font-family="Inter,Arial,sans-serif" font-size="17">IA · PvE · Multiplayer · Economia</text>
+    <text x="28" y="156" fill="#ede9fe" font-family="Inter,Arial,sans-serif" font-size="17">Mapas · HUD · Áudio · Acessibilidade</text>
+    <text x="28" y="200" fill="#a78bfa" font-family="Inter,Arial,sans-serif" font-size="16">Cada sistema tem contrato, teste e rollback.</text>
+  </g>
+
+  <g transform="translate(650 470)">
+    <rect width="420" height="230" rx="18" fill="url(#card)" stroke="#34d399"/>
+    <text x="28" y="48" fill="#f5f8fa" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700">PROGRESSÃO</text>
+    <text x="28" y="92" fill="#d1fae5" font-family="Inter,Arial,sans-serif" font-size="17">Partida → XP → Nível</text>
+    <text x="28" y="124" fill="#d1fae5" font-family="Inter,Arial,sans-serif" font-size="17">Desafio → Contrato → Desbloqueio</text>
+    <text x="28" y="156" fill="#d1fae5" font-family="Inter,Arial,sans-serif" font-size="17">Loja → Passe → Cosmético</text>
+    <text x="28" y="200" fill="#34d399" font-family="Inter,Arial,sans-serif" font-size="16">Zero pay-to-win. O servidor valida recompensa.</text>
+  </g>
+
+  <g transform="translate(1120 470)">
+    <rect width="420" height="230" rx="18" fill="url(#card)" stroke="#f472b6"/>
+    <text x="28" y="48" fill="#f5f8fa" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700">MOBILE & ANDROID</text>
+    <text x="28" y="92" fill="#fce7f3" font-family="Inter,Arial,sans-serif" font-size="17">Touch · HUD editável · Fullscreen</text>
+    <text x="28" y="124" fill="#fce7f3" font-family="Inter,Arial,sans-serif" font-size="17">WebView · Lifecycle · Context loss</text>
+    <text x="28" y="156" fill="#fce7f3" font-family="Inter,Arial,sans-serif" font-size="17">FPS · 1% low · Memória · Temperatura</text>
+    <text x="28" y="200" fill="#f472b6" font-family="Inter,Arial,sans-serif" font-size="16">Sem device real, não há claim de compatibilidade.</text>
+  </g>
+
+  <g transform="translate(60 760)">
+    <rect width="1480" height="180" rx="18" fill="url(#card)" stroke="#38bdf8"/>
+    <text x="28" y="48" fill="#f5f8fa" font-family="Inter,Arial,sans-serif" font-size="24" font-weight="700">PORTAS DE QUALIDADE</text>
+    <text x="28" y="92" fill="#e0f2fe" font-family="Inter,Arial,sans-serif" font-size="17">1 · Vertical slice funcional  2 · Multiplayer autoritativo  3 · Progressão segura  4 · Conteúdo expandido  5 · Release candidate</text>
+    <text x="28" y="128" fill="#bae6fd" font-family="Inter,Arial,sans-serif" font-size="17">Cada porta exige testes, build, performance, playtest e evidência.</text>
+    <text x="28" y="164" fill="#7dd3fc" font-family="Inter,Arial,sans-serif" font-size="16">Consolidar antes de expandir.</text>
+  </g>
+</svg>
