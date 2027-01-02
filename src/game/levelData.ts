@@ -172,6 +172,7 @@ export const PROVING_GROUND_LEVEL: LevelDefinition = (() => {
   ];
 
   return {
+    id: 'proving',
     name: 'Setor Blackout · Campo de Provas 01',
     spawn: { x: 0, y: 0, z: 26, yaw: 0, pitch: -0.02 },
     playableBounds: { minX, maxX, minZ, maxZ },

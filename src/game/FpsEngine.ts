@@ -966,6 +966,11 @@ export class FpsEngine {
     resetPropMaterialCache(this.textures);
     const cast = !this.isSoftwareGl;
 
+    // Dispatch to per-map visual builders for non-proving-ground maps
+    if (this.level.id === 'siroco') { this.buildSirocoVisuals(cast); return; }
+    if (this.level.id === 'galpao40') { this.buildGalpao40Visuals(cast); return; }
+    if (this.level.id === 'rota213') { this.buildRota213Visuals(cast); return; }
+
     // 1. Extended arid terrain beyond the compound so world never floats in a void
     const outerGround = new THREE.Mesh(
       new THREE.PlaneGeometry(460, 460, 8, 8),
@@ -1397,6 +1402,142 @@ export class FpsEngine {
     plane.rotation.x = -Math.PI / 2;
     plane.position.set(x, 0.012, z);
     this.scene.add(plane);
+  }
+
+  private buildColliderVisuals(
+    cast: boolean,
+    surfaceMats: Record<string, THREE.MeshStandardMaterial>,
+  ): void {
+    const dummy = new THREE.Object3D();
+    // Group colliders by surface type for InstancedMesh batching
+    const bySurface: Record<string, typeof this.level.colliders> = {};
+    for (const c of this.level.colliders) {
+      const surfaceKey = c.surface ?? 'concrete';
+      (bySurface[surfaceKey] ??= []).push(c);
+    }
+    for (const [surface, boxes] of Object.entries(bySurface)) {
+      const mat = surfaceMats[surface] ?? surfaceMats.concrete;
+      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, boxes.length);
+      for (let i = 0; i < boxes.length; i++) {
+        const b = boxes[i];
+        const cx = (b.minX + b.maxX) / 2;
+        const cy = (b.minY + b.maxY) / 2;
+        const cz = (b.minZ + b.maxZ) / 2;
+        const w = b.maxX - b.minX;
+        const h = b.maxY - b.minY;
+        const d = b.maxZ - b.minZ;
+        dummy.position.set(cx, cy, cz);
+        dummy.scale.set(w, h, d);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.castShadow = cast;
+      mesh.receiveShadow = cast;
+      mesh.computeBoundingSphere();
+      this.scene.add(mesh);
+    }
+    // Ramps visual
+    if (this.level.ramps.length > 0) {
+      const rampMat = surfaceMats.metal;
+      const rampMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.2, 1), rampMat, this.level.ramps.length);
+      for (let i = 0; i < this.level.ramps.length; i++) {
+        const r = this.level.ramps[i];
+        const cx = (r.minX + r.maxX) / 2;
+        const cz = (r.minZ + r.maxZ) / 2;
+        const w = r.maxX - r.minX;
+        const d = r.maxZ - r.minZ;
+        const angle = Math.atan2(r.yHigh - r.yLow, r.axis === 'x+' || r.axis === 'x-' ? d : w);
+        dummy.position.set(cx, (r.yLow + r.yHigh) / 2, cz);
+        if (r.axis.startsWith('x')) {
+          dummy.rotation.set(r.axis === 'x+' ? -angle : angle, 0, 0);
+          dummy.scale.set(w, 0.2, d * 1.05);
+        } else {
+          dummy.rotation.set(0, 0, r.axis === 'z+' ? angle : -angle);
+          dummy.scale.set(w * 1.05, 0.2, d);
+        }
+        dummy.updateMatrix();
+        rampMesh.setMatrixAt(i, dummy.matrix);
+      }
+      rampMesh.instanceMatrix.needsUpdate = true;
+      rampMesh.castShadow = cast;
+      rampMesh.receiveShadow = cast;
+      this.scene.add(rampMesh);
+    }
+  }
+
+  private buildSirocoVisuals(cast: boolean): void {
+    // Desert sky + warm ambient
+    this.scene.background = new THREE.Color(0xd8ccb4);
+    this.scene.fog = new THREE.Fog(0xd8ccb4, 40, 140);
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(200, 200),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, map: this.textures.desertColor, roughnessMap: this.textures.desertRoughness, roughness: 1 }),
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = cast;
+    this.scene.add(ground);
+    const earthMat = new THREE.MeshStandardMaterial({ color: 0x8b7d5e, roughness: 0.92, metalness: 0.02 });
+    const adobeMat = new THREE.MeshStandardMaterial({ color: 0xc4a870, roughness: 0.88, metalness: 0.03 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x565e64, roughness: 0.42, metalness: 0.78 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x7a5c3a, roughness: 0.85, metalness: 0.02 });
+    this.buildColliderVisuals(cast, { earth: earthMat, adobe: adobeMat, metal: metalMat, wood: woodMat, concrete: adobeMat });
+    const sun = new THREE.DirectionalLight(0xffe8c0, 2.2);
+    sun.position.set(18, 30, 14);
+    sun.castShadow = cast;
+    if (cast) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -50; sun.shadow.camera.right = 50; sun.shadow.camera.top = 50; sun.shadow.camera.bottom = -50; }
+    this.scene.add(sun);
+    this.scene.add(new THREE.HemisphereLight(0xdce6ef, 0x8a7a5a, 0.9));
+  }
+
+  private buildGalpao40Visuals(cast: boolean): void {
+    // Night warehouse: dark sky, cold ambient, sodium spotlights
+    this.scene.background = new THREE.Color(0x0c0f14);
+    this.scene.fog = new THREE.Fog(0x0c0f14, 20, 80);
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(160, 160),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, map: this.textures.groundColor, roughnessMap: this.textures.groundRoughness, roughness: 1 }),
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = cast;
+    this.scene.add(ground);
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: this.textures.concreteColor, bumpMap: this.textures.concreteBump, roughnessMap: this.textures.concreteRoughness, roughness: 1 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x3d4348, roughness: 0.38, metalness: 0.82 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x6e5030, roughness: 0.88, metalness: 0.02 });
+    this.buildColliderVisuals(cast, { concrete: concreteMat, metal: metalMat, wood: woodMat, earth: concreteMat, adobe: concreteMat });
+    this.scene.add(new THREE.HemisphereLight(0x2a3a50, 0x0a0c10, 0.55));
+    const sodium = new THREE.DirectionalLight(0xffb860, 0.8);
+    sodium.position.set(-10, 18, 8);
+    sodium.castShadow = cast;
+    this.scene.add(sodium);
+    const spot = new THREE.SpotLight(0xd0e0ff, 30, 40, Math.PI / 5, 0.5);
+    spot.position.set(0, 12, 0);
+    spot.target.position.set(0, 0, 0);
+    this.scene.add(spot, spot.target);
+  }
+
+  private buildRota213Visuals(cast: boolean): void {
+    // Overcast urban: grey sky, asphalt ground
+    this.scene.background = new THREE.Color(0x9aa0a8);
+    this.scene.fog = new THREE.Fog(0x9aa0a8, 35, 120);
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(180, 180),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, map: this.textures.groundColor, roughnessMap: this.textures.groundRoughness, roughness: 1 }),
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = cast;
+    this.scene.add(ground);
+    const concreteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: this.textures.concreteColor, bumpMap: this.textures.concreteBump, roughnessMap: this.textures.concreteRoughness, roughness: 1 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x4a5258, roughness: 0.35, metalness: 0.80 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x7a6040, roughness: 0.86, metalness: 0.03 });
+    this.buildColliderVisuals(cast, { concrete: concreteMat, metal: metalMat, wood: woodMat, earth: concreteMat, adobe: concreteMat });
+    const sun = new THREE.DirectionalLight(0xc8d0d8, 1.6);
+    sun.position.set(12, 28, 18);
+    sun.castShadow = cast;
+    if (cast) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -45; sun.shadow.camera.right = 45; sun.shadow.camera.top = 45; sun.shadow.camera.bottom = -45; }
+    this.scene.add(sun);
+    this.scene.add(new THREE.HemisphereLight(0xbcc4cc, 0x3a3e42, 0.85));
   }
 
   private setupWeaponViewmodels(): void {

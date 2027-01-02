@@ -152,6 +152,7 @@ export const PORT_SECTOR_LEVEL: LevelDefinition = (() => {
   };
 
   return {
+    id: 'porto',
     name: 'Setor Porto — Dockyard 02',
     spawn: { x: 0, y: 0, z: 30, yaw: 0, pitch: 0 },
     playableBounds: { minX, maxX, minZ, maxZ },

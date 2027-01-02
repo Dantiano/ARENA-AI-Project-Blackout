@@ -82,6 +82,7 @@ export const SIROCO_LEVEL: LevelDefinition = (() => {
   ];
 
   return {
+    id: 'siroco',
     name: 'Posto Siroco',
     spawn: { x: 0, y: 0, z: 31, yaw: 0, pitch: 0 },
     playableBounds: { minX: -32, maxX: 32, minZ: -36, maxZ: 36 },
@@ -119,6 +120,7 @@ export const GALPAO40_LEVEL: LevelDefinition = (() => {
   ];
 
   return {
+    id: 'galpao40',
     name: 'Galpão 40',
     spawn: { x: -5, y: 0, z: 24, yaw: 0, pitch: 0 },
     playableBounds: { minX: -22, maxX: 22, minZ: -26, maxZ: 26 },
@@ -159,6 +161,7 @@ export const ROTA213_LEVEL: LevelDefinition = (() => {
   ];
 
   return {
+    id: 'rota213',
     name: 'Rota 213',
     spawn: { x: -10, y: 0, z: 28, yaw: 0, pitch: 0 },
     playableBounds: { minX: -26, maxX: 26, minZ: -32, maxZ: 32 },

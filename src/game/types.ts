@@ -293,6 +293,7 @@ export interface MinimapStaticGeometry {
 }
 
 export interface LevelDefinition {
+  id: string;
   name: string;
   spawn: { x: number; y: number; z: number; yaw: number; pitch: number };
   playableBounds: { minX: number; maxX: number; minZ: number; maxZ: number };
