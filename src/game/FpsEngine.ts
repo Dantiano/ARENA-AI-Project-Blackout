@@ -8,6 +8,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FpsAudio } from './audio';
 import { getPortraitFactor } from './viewmodel';
 import { getLevelById } from './levelDataPool';
+import { getChallengeLabel, getChallengeModifiers, parseChallengeParam, type ChallengeId, type ChallengeModifiers } from './challenges';
 import { loadWeaponGlb } from './weaponModelLoader';
 import {
   createGunplayState,
@@ -186,6 +187,8 @@ export class FpsEngine {
   private readonly mountEl: HTMLElement;
   private readonly callbacks: FpsEngineCallbacks;
   private readonly level: LevelDefinition;
+  private readonly challengeIds: ChallengeId[];
+  private readonly challengeMods: ChallengeModifiers;
   private readonly isSoftwareGl: boolean;
   private readonly platformCapabilities: DeviceCapabilityReport;
   private readonly renderer: THREE.WebGLRenderer;
@@ -336,6 +339,8 @@ export class FpsEngine {
     this.isSoftwareGl = this.platformCapabilities.softwareRenderer;
     const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
     this.level = getLevelById(params.get('map'));
+    this.challengeIds = parseChallengeParam(params.get('challenge'));
+    this.challengeMods = getChallengeModifiers(this.challengeIds);
 
     this.player = createInitialPlayerState(this.level.spawn);
     this.inventory = createWeaponInventory();
@@ -493,8 +498,9 @@ export class FpsEngine {
     this.audio.cancelReloadSequence();
     this.player = createInitialPlayerState(this.level.spawn);
     this.inventory = createWeaponInventory();
-    this.activeWeaponId = 'mk18-blackout';
-    this.lastWeaponId = 'm9-blackout';
+    const allowed = this.challengeMods.allowedWeaponIds;
+    this.activeWeaponId = allowed ? allowed[0] : 'mk18-blackout';
+    this.lastWeaponId = allowed ? this.activeWeaponId : 'm9-blackout';
     this.meleeState.timerSec = 0;
     this.meleeState.cooldownTimerSec = 0;
     this.meleeState.strikeConsumed = false;
@@ -792,6 +798,7 @@ export class FpsEngine {
 
   selectWeapon(weaponId: WeaponId): void {
     if (this.activeWeaponId === weaponId) return;
+    if (this.challengeMods.allowedWeaponIds && !this.challengeMods.allowedWeaponIds.includes(weaponId)) return;
     if (this.progression.level < WEAPON_UNLOCK_LEVELS[weaponId]) return;
     cancelMelee(this.meleeState);
     this.audio.cancelReloadSequence();
@@ -810,9 +817,10 @@ export class FpsEngine {
   }
 
   cycleWeapon(dir = 1): void {
-    const idx = WEAPON_ORDER.indexOf(this.activeWeaponId);
-    const nextIdx = (idx + dir + WEAPON_ORDER.length) % WEAPON_ORDER.length;
-    this.selectWeapon(WEAPON_ORDER[nextIdx]);
+    const order = this.challengeMods.allowedWeaponIds ?? WEAPON_ORDER;
+    const idx = order.indexOf(this.activeWeaponId);
+    const nextIdx = (idx + dir + order.length) % order.length;
+    this.selectWeapon(order[nextIdx]);
   }
 
   private registerElimination(isHeadshot: boolean, isMelee: boolean): void {
@@ -2311,6 +2319,7 @@ export class FpsEngine {
 
   private isAiming(): boolean {
     const w = this.inventory[this.activeWeaponId];
+    if (!this.challengeMods.allowAds) return false;
     return (
       (this.mouseAdsHeld || this.touchAdsHeld || this.latestGamepad.adsHeld || this.adsToggle) &&
       w.reloadTimer <= 0 &&
@@ -3012,7 +3021,8 @@ export class FpsEngine {
           const hitZone = resolveCodmHitZone(targetHit.point.y, target.collider.minY, target.collider.maxY);
           const isHeadshot = hitZone === 'head';
           const zoneDamage = applyCodmHitZoneDamage(damage, hitZone, getCodmGunplayProfile(this.activeWeaponId));
-          const hitRes = applyHitToTarget(target, zoneDamage, false);
+          const challengeDamage = hitZone === 'head' ? zoneDamage : zoneDamage * this.challengeMods.bodyDamageMultiplier;
+          const hitRes = applyHitToTarget(target, challengeDamage, false);
           anyHit = true;
           this.hitMarkerTimer = hitRes.eliminated ? 0.28 : 0.16;
           if (hitRes.eliminated) {
@@ -3502,6 +3512,7 @@ export class FpsEngine {
       fps: this.smoothedFps,
       drawCalls: this.lastTotalDrawCalls,
       triangles: this.lastTotalTriangles,
+      activeChallenges: getChallengeLabel(this.challengeIds),
       sectorName: this.level.name,
       isSoftwareGl: this.isSoftwareGl,
       platform: this.platformCapabilities,

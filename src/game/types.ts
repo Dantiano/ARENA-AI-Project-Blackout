@@ -279,6 +279,7 @@ export interface HudSnapshot {
   drawCalls: number;
   triangles: number;
   sectorName: string;
+  activeChallenges: string;
   isSoftwareGl: boolean;
   platform: DeviceCapabilityReport;
 }

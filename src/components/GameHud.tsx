@@ -404,6 +404,16 @@ export function GameHud({
             <span aria-hidden="true" className="text-[#9aa3ab]">·</span>
             <span>{accuracy}%</span>
           </div>
+          {hud.activeChallenges && (
+            <div className="mt-1.5">
+              <span
+                className="inline-block px-1.5 py-0.5 border border-[rgba(224,156,56,0.6)] text-[#e6b865] font-mono-tabular text-[9px] uppercase tracking-widest"
+                style={{ backgroundColor: 'rgba(224,156,56,0.14)' }}
+              >
+                {hud.activeChallenges}
+              </span>
+            </div>
+          )}
           <div className="hidden sm:flex items-center gap-2 font-mono-tabular text-[11px] text-[#c2cbd2] mt-1">
             <span>
               {hud.posX.toFixed(1)}, {hud.posZ.toFixed(1)}m
