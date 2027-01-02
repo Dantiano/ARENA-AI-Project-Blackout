@@ -198,6 +198,66 @@ function addIronSights(
 }
 
 /**
+ * Builds a detailed gloved hand with articulated finger segments, knuckle guard,
+ * wrist cuff with velcro strap and sleeve — shared across all weapon viewmodels.
+ * side: -1 = left hand, +1 = right hand.
+ */
+function buildTacticalHand(
+  group: THREE.Group,
+  hx: number, hy: number, hz: number,
+  side: -1 | 1,
+  gloveMat: THREE.Material,
+  knuckleMat: THREE.Material,
+  sleeveMat: THREE.Material,
+  rotX = 0,
+  rotY = 0,
+  rotZ = 0,
+): void {
+  const handRoot = new THREE.Group();
+  handRoot.position.set(hx, hy, hz);
+  handRoot.rotation.set(rotX, rotY, rotZ);
+
+  // Palm
+  handRoot.add(makeBox(0.048, 0.056, 0.062, gloveMat, 0, 0, 0, false, false));
+  // Knuckle guard (hard shell across the back of the hand)
+  handRoot.add(makeBox(0.044, 0.014, 0.040, knuckleMat, side * 0.004, 0.028, 0.005, false, false));
+  // Four fingers wrapped in a gripping curl (two phalanges each)
+  for (let fi = 0; fi < 4; fi++) {
+    const fy = 0.022 - fi * 0.013;
+    const fz = 0.030;
+    const proximal = makeBox(0.011, 0.011, 0.030, gloveMat, -0.017 + fi * 0.012, fy - 0.006, fz - 0.008, false, false);
+    proximal.rotation.x = -0.7;
+    handRoot.add(proximal);
+    const distal = makeBox(0.010, 0.010, 0.022, gloveMat, -0.017 + fi * 0.012, fy - 0.016, fz + 0.006, false, false);
+    distal.rotation.x = -1.1;
+    handRoot.add(distal);
+  }
+  // Thumb wrapping from the side
+  const thumbProx = makeBox(0.013, 0.013, 0.026, gloveMat, side * 0.024, 0.004, 0.014, false, false);
+  thumbProx.rotation.z = side * 0.5;
+  handRoot.add(thumbProx);
+  const thumbDist = makeBox(0.011, 0.011, 0.020, gloveMat, side * 0.026, -0.008, 0.024, false, false);
+  thumbDist.rotation.z = side * 0.7;
+  handRoot.add(thumbDist);
+
+  // Wrist cuff with velcro strap
+  const wrist = new THREE.Group();
+  wrist.position.set(0, -0.042, 0.010);
+  wrist.add(makeBox(0.052, 0.030, 0.056, gloveMat, 0, 0, 0, false, false));
+  wrist.add(makeBox(0.056, 0.010, 0.060, knuckleMat, 0, 0.004, 0, false, false));
+  handRoot.add(wrist);
+
+  // Sleeve with folded cuff detail
+  const sleeve = new THREE.Group();
+  sleeve.position.set(0, -0.070, 0.022);
+  sleeve.add(makeBox(0.056, 0.040, 0.062, sleeveMat, 0, 0, 0, false, false));
+  sleeve.add(makeBox(0.060, 0.012, 0.066, sleeveMat, 0, 0.024, 0, false, false));
+  handRoot.add(sleeve);
+
+  group.add(handRoot);
+}
+
+/**
  * Builds a composite tapered concrete Jersey barrier using ExtrudeGeometry.
  */
 export function buildJerseyBarrier(
@@ -740,24 +800,9 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     const bolt = makeBox(0.014, 0.02, 0.07, new THREE.MeshStandardMaterial({ color: 0x8f969e, roughness: 0.18, metalness: 0.95, envMapIntensity: 1.3 }), 0.032, 0.012, -0.01, false, false);
     group.add(bolt);
 
-    // Support left hand + forearm cuff gripping angled foregrip
-    const leftHand = makeBox(0.052, 0.044, 0.072, gloveMat, -0.022, -0.078, -0.22, false, false);
-    leftHand.rotation.set(0.18, 0.25, -0.35);
-    group.add(leftHand);
-    const leftKnuckle = makeBox(0.054, 0.014, 0.036, knuckleMat, -0.032, -0.062, -0.22, false, false);
-    leftKnuckle.rotation.set(0.18, 0.25, -0.35);
-    group.add(leftKnuckle);
-    const leftArm = makeBox(0.058, 0.054, 0.26, sleeveMat, -0.095, -0.145, -0.09, false, false);
-    leftArm.rotation.set(0.28, -0.46, 0.24);
-    group.add(leftArm);
-
-    // Firing right hand + wrist cuff
-    const rightHand = makeBox(0.048, 0.058, 0.062, gloveMat, 0.018, -0.088, 0.085, false, false);
-    rightHand.rotation.set(-0.22, 0, 0.08);
-    group.add(rightHand);
-    const rightArm = makeBox(0.058, 0.054, 0.22, sleeveMat, 0.065, -0.145, 0.19, false, false);
-    rightArm.rotation.set(0.24, 0.34, -0.12);
-    group.add(rightArm);
+    // Support left hand gripping angled foregrip with articulated fingers
+    buildTacticalHand(group, -0.022, -0.078, -0.22, -1, gloveMat, knuckleMat, sleeveMat, 0.18, 0.25, -0.35);
+    buildTacticalHand(group, 0.018, -0.088, 0.085, 1, gloveMat, knuckleMat, sleeveMat, -0.22, 0, 0.08);
 
     // Side tactical laser/light module (PEQ-style rail box)
     group.add(makeBox(0.028, 0.026, 0.082, tanAccent, 0.034, 0.022, -0.28, false, false));
@@ -800,17 +845,8 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     group.add(cockingHandle);
 
     // Gloved hands & sleeves
-    const lHand = makeBox(0.05, 0.046, 0.066, gloveMat, -0.02, -0.072, -0.18, false, false);
-    lHand.rotation.set(0.18, 0.25, -0.32);
-    group.add(lHand);
-    const lArm = makeBox(0.054, 0.052, 0.24, sleeveMat, -0.085, -0.14, -0.06, false, false);
-    lArm.rotation.set(0.28, -0.42, 0.2);
-    group.add(lArm);
-    const rHand = makeBox(0.046, 0.056, 0.058, gloveMat, 0.016, -0.084, 0.08, false, false);
-    group.add(rHand);
-    const rArm = makeBox(0.054, 0.052, 0.2, sleeveMat, 0.06, -0.14, 0.18, false, false);
-    rArm.rotation.set(0.24, 0.3, -0.1);
-    group.add(rArm);
+    buildTacticalHand(group, -0.02, -0.072, -0.18, -1, gloveMat, knuckleMat, sleeveMat, 0.18, 0.25, -0.32);
+    buildTacticalHand(group, 0.016, -0.084, 0.08, 1, gloveMat, knuckleMat, sleeveMat, -0.15, 0, 0.06);
 
     muzzleFlash.position.set(0, 0.006, -0.46);
     muzzleFlash.scale.set(0.9, 0.9, 1.5);
@@ -845,9 +881,7 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
       pump.add(makeBox(0.06, 0.008, 0.012, gunmetal, 0, -0.046, -0.26 - r * 0.03, false, false));
     }
     // Left support hand rides with the pump forend
-    const sgLHand = makeBox(0.058, 0.048, 0.086, gloveMat, -0.02, -0.056, -0.32, false, false);
-    sgLHand.rotation.set(0.14, 0.18, -0.28);
-    pump.add(sgLHand);
+    buildTacticalHand(pump, -0.02, -0.056, -0.32, -1, gloveMat, knuckleMat, sleeveMat, 0.14, 0.18, -0.28);
     group.add(pump);
 
     // Pistol grip & collapsible tactical stock
@@ -856,14 +890,7 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     group.add(sgGrip);
     group.add(makeBox(0.042, 0.085, 0.2, polymer, 0, -0.015, 0.24, false, false));
 
-    const sgLArm = makeBox(0.058, 0.054, 0.28, sleeveMat, -0.09, -0.135, -0.16, false, false);
-    sgLArm.rotation.set(0.24, -0.38, 0.2);
-    group.add(sgLArm);
-    const sgRHand = makeBox(0.048, 0.058, 0.064, gloveMat, 0.016, -0.08, 0.13, false, false);
-    group.add(sgRHand);
-    const sgRArm = makeBox(0.058, 0.054, 0.22, sleeveMat, 0.065, -0.135, 0.22, false, false);
-    sgRArm.rotation.set(0.24, 0.3, -0.1);
-    group.add(sgRArm);
+    buildTacticalHand(group, 0.016, -0.08, 0.13, 1, gloveMat, knuckleMat, sleeveMat, -0.15, 0, 0.06);
 
     muzzleFlash.position.set(0, 0.022, -0.71);
     muzzleFlash.scale.set(2.2, 2.2, 2.8);
@@ -964,17 +991,8 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     group.add(boltHandle);
 
     // Gloved hands & sleeves
-    const snLHand = makeBox(0.052, 0.044, 0.074, gloveMat, -0.02, -0.058, -0.22, false, false);
-    snLHand.rotation.set(0.18, 0.22, -0.32);
-    group.add(snLHand);
-    const snLArm = makeBox(0.056, 0.052, 0.26, sleeveMat, -0.09, -0.138, -0.08, false, false);
-    snLArm.rotation.set(0.28, -0.44, 0.22);
-    group.add(snLArm);
-    const snRHand = makeBox(0.048, 0.058, 0.06, gloveMat, 0.016, -0.078, 0.12, false, false);
-    group.add(snRHand);
-    const snRArm = makeBox(0.056, 0.052, 0.22, sleeveMat, 0.062, -0.14, 0.22, false, false);
-    snRArm.rotation.set(0.24, 0.3, -0.1);
-    group.add(snRArm);
+    buildTacticalHand(group, -0.02, -0.058, -0.22, -1, gloveMat, knuckleMat, sleeveMat, 0.18, 0.22, -0.32);
+    buildTacticalHand(group, 0.016, -0.078, 0.12, 1, gloveMat, knuckleMat, sleeveMat, -0.15, 0, 0.06);
 
     muzzleFlash.position.set(0, 0.02, -0.92);
     muzzleFlash.scale.set(1.6, 1.6, 2.8);
@@ -1037,11 +1055,8 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     const safetyLever = makeBox(0.01, 0.016, 0.06, gunmetal, -0.031, -0.012, 0.02, false, false);
     safetyLever.rotation.x = 0.5;
     group.add(safetyLever);
-    const akrRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.082, 0.045, false, false);
-    akrRightHand.rotation.x = 0.22;
-    group.add(akrRightHand);
-    const akrLeftHand = makeBox(0.044, 0.06, 0.06, gloveMat, -0.014, -0.032, -0.2, false, false);
-    group.add(akrLeftHand);
+    buildTacticalHand(group, 0.014, -0.082, 0.045, 1, gloveMat, knuckleMat, sleeveMat, 0.22, 0, 0);
+    buildTacticalHand(group, -0.014, -0.032, -0.2, -1, gloveMat, knuckleMat, sleeveMat, 0.1, 0.2, -0.15);
     muzzleFlash.position.set(0, 0.012, -0.54);
     group.add(muzzleFlash);
     return { group, muzzleFlash, slideOrBolt: bolt };
@@ -1079,10 +1094,8 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     addReflexOptic(group, 0, 0.062, -0.02, polymer, opticGlass, reticleDot);
     const vectorBolt = makeBox(0.024, 0.018, 0.04, gunmetal, 0.032, 0.045, 0.02, false, false);
     group.add(vectorBolt);
-    const vectorRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.075, 0.035, false, false);
-    group.add(vectorRightHand);
-    const vectorLeftHand = makeBox(0.044, 0.06, 0.06, gloveMat, -0.012, -0.078, -0.19, false, false);
-    group.add(vectorLeftHand);
+    buildTacticalHand(group, 0.014, -0.075, 0.035, 1, gloveMat, knuckleMat, sleeveMat, 0.18, 0, 0);
+    buildTacticalHand(group, -0.012, -0.078, -0.19, -1, gloveMat, knuckleMat, sleeveMat, 0.1, 0.2, -0.15);
     muzzleFlash.position.set(0, 0.01, -0.36);
     group.add(muzzleFlash);
     return { group, muzzleFlash, slideOrBolt: vectorBolt };
@@ -1123,10 +1136,8 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     group.add(makeBox(0.052, 0.07, 0.03, polymer, 0, -0.02, 0.29, false, false));
     const breachBolt = makeBox(0.03, 0.022, 0.05, gunmetal, 0.036, 0.03, -0.02, false, false);
     group.add(breachBolt);
-    const breachRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.07, 0.07, false, false);
-    group.add(breachRightHand);
-    const breachLeftHand = makeBox(0.046, 0.062, 0.062, gloveMat, -0.012, -0.04, -0.2, false, false);
-    group.add(breachLeftHand);
+    buildTacticalHand(group, 0.014, -0.07, 0.07, 1, gloveMat, knuckleMat, sleeveMat, 0.15, 0, 0);
+    buildTacticalHand(group, -0.012, -0.04, -0.2, -1, gloveMat, knuckleMat, sleeveMat, 0.1, 0.2, -0.15);
     muzzleFlash.position.set(0, 0.014, -0.48);
     muzzleFlash.scale.set(1.1, 1.1, 2);
     group.add(muzzleFlash);
@@ -1205,10 +1216,8 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     group.add(makeBox(0.038, 0.07, 0.055, polymer, 0, -0.09, -0.03, false, false));
     const dmrBolt = makeBox(0.024, 0.02, 0.05, gunmetal, 0.034, 0.028, 0.05, false, false);
     group.add(dmrBolt);
-    const dmrRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.07, 0.06, false, false);
-    group.add(dmrRightHand);
-    const dmrLeftHand = makeBox(0.044, 0.06, 0.06, gloveMat, -0.014, -0.032, -0.26, false, false);
-    group.add(dmrLeftHand);
+    buildTacticalHand(group, 0.014, -0.07, 0.06, 1, gloveMat, knuckleMat, sleeveMat, 0.15, 0, 0);
+    buildTacticalHand(group, -0.014, -0.032, -0.26, -1, gloveMat, knuckleMat, sleeveMat, 0.1, 0.2, -0.15);
     muzzleFlash.position.set(0, 0.012, -0.62);
     group.add(muzzleFlash);
     return { group, muzzleFlash, slideOrBolt: dmrBolt };
@@ -1253,8 +1262,7 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     judgeGrip.rotation.x = 0.26;
     group.add(judgeGrip);
     group.add(makeBox(0.02, 0.024, 0.02, gunmetal, 0, -0.05, 0.02, false, false));
-    const judgeRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.068, 0.038, false, false);
-    group.add(judgeRightHand);
+    buildTacticalHand(group, 0.014, -0.068, 0.038, 1, gloveMat, knuckleMat, sleeveMat, 0.15, 0, 0);
     muzzleFlash.position.set(0, 0.012, -0.215);
     group.add(muzzleFlash);
     return { group, muzzleFlash, slideOrBolt: cylinder };
@@ -1290,18 +1298,8 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
   group.add(pBarrel);
 
   // Dual-hand tactical pistol grip wrap & wrist cuffs
-  const pRightHand = makeBox(0.046, 0.068, 0.068, gloveMat, 0.014, -0.068, 0.026, false, false);
-  pRightHand.rotation.x = 0.2;
-  group.add(pRightHand);
-  const pRightArm = makeBox(0.054, 0.052, 0.22, sleeveMat, 0.055, -0.132, 0.14, false, false);
-  pRightArm.rotation.set(0.26, 0.28, -0.08);
-  group.add(pRightArm);
-  const pLeftHand = makeBox(0.044, 0.06, 0.058, gloveMat, -0.018, -0.072, 0.015, false, false);
-  pLeftHand.rotation.set(0.22, -0.24, 0.15);
-  group.add(pLeftHand);
-  const pLeftArm = makeBox(0.054, 0.052, 0.22, sleeveMat, -0.07, -0.135, 0.13, false, false);
-  pLeftArm.rotation.set(0.28, -0.36, 0.12);
-  group.add(pLeftArm);
+  buildTacticalHand(group, 0.014, -0.068, 0.026, 1, gloveMat, knuckleMat, sleeveMat, 0.2, 0, 0);
+  buildTacticalHand(group, -0.018, -0.072, 0.015, -1, gloveMat, knuckleMat, sleeveMat, 0.22, -0.24, 0.15);
 
   muzzleFlash.position.set(0, 0.034, -0.22);
   muzzleFlash.scale.set(0.95, 0.95, 1.8);
