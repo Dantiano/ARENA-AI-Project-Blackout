@@ -172,6 +172,7 @@ export interface PlayerState {
   slideTimer: number;
   slideDuration: number;
   slideCooldownTimer: number;
+  slideCancelTimer: number;
   slideDirX: number;
   slideDirZ: number;
   // Ledge mantle / vault state
@@ -205,6 +206,7 @@ export interface MoveInput {
   diveJustPressed?: boolean;
   jumpHeld: boolean;
   jumpJustPressed: boolean;
+  aiming?: boolean;
   autoMantle?: boolean;
 }
 

@@ -31,6 +31,9 @@ export const PLAYER_METRICS = {
   slideDuration: 0.68,
   slideCooldown: 0.42,
   slideJumpBoost: 1.08,
+  slideCancelMomentumTime: 0.18,
+  slideCancelRetention: 0.95,
+  slideCancelControl: 5.0,
   // Mantle / vault metrics
   mantleMinHeight: 0.48,
   mantleMaxHeight: 1.85,
@@ -77,6 +80,7 @@ export function createInitialPlayerState(spawn: {
     slideTimer: 0,
     slideDuration: PLAYER_METRICS.slideDuration,
     slideCooldownTimer: 0,
+    slideCancelTimer: 0,
     slideDirX: 0,
     slideDirZ: -1,
     mantling: false,
@@ -559,6 +563,7 @@ export function stepPlayer(
 
   // Cooldown decay
   player.slideCooldownTimer = Math.max(0, player.slideCooldownTimer - dt);
+  player.slideCancelTimer = Math.max(0, player.slideCancelTimer - dt);
   player.mantleCooldownTimer = Math.max(0, player.mantleCooldownTimer - dt);
   player.diveCooldownTimer = Math.max(0, player.diveCooldownTimer - dt);
   player.diveRecoveryTimer = Math.max(0, player.diveRecoveryTimer - dt);
@@ -723,6 +728,7 @@ export function stepPlayer(
     player.sliding = true;
     player.slideTimer = 0;
     player.slideDuration = PLAYER_METRICS.slideDuration;
+    player.slideCancelTimer = 0;
     player.stance = 'crouch';
     const wishWorldX = rightX * wishX + forwardX * wishZ;
     const wishWorldZ = rightZ * wishX + forwardZ * wishZ;
@@ -750,10 +756,15 @@ export function stepPlayer(
 
   // Update slide timer
   if (player.sliding) {
-    // Slide cancel: pressing crouch again mid-slide cancels the slide while preserving momentum
-    if (input.crouchJustPressed) {
+    // Crouch/ADS cancel is a state transition first; animation only follows the simulation.
+    const wantsSlideCancel = input.crouchJustPressed || input.aiming === true;
+    if (wantsSlideCancel) {
       player.sliding = false;
+      player.slideTimer = 0;
       player.slideCooldownTimer = PLAYER_METRICS.slideCooldown;
+      player.slideCancelTimer = PLAYER_METRICS.slideCancelMomentumTime;
+      player.velocity.x *= PLAYER_METRICS.slideCancelRetention;
+      player.velocity.z *= PLAYER_METRICS.slideCancelRetention;
       input.crouch = false;
       input.crouchJustPressed = false;
       if (
@@ -959,7 +970,11 @@ export function stepPlayer(
 
   if (!player.sliding && !player.diving) {
     if (player.grounded) {
-      const accel = wishLen > 0.01 ? PLAYER_METRICS.groundAccel : PLAYER_METRICS.groundFriction;
+      const accel = player.slideCancelTimer > 0
+        ? PLAYER_METRICS.slideCancelControl
+        : wishLen > 0.01
+          ? PLAYER_METRICS.groundAccel
+          : PLAYER_METRICS.groundFriction;
       const blend = 1 - Math.exp(-accel * dt);
       player.velocity.x += (targetVelX - player.velocity.x) * blend;
       player.velocity.z += (targetVelZ - player.velocity.z) * blend;

@@ -541,4 +541,33 @@ test('slide cancel: pressing crouch again mid-slide cancels and preserves moment
   assert.equal(player.slideCooldownTimer > 0, true);
 });
 
+test('aiming cancels slide and preserves a short momentum recovery window', () => {
+  const player = createInitialPlayerState({ x: 0, y: 0, z: 20, yaw: 0, pitch: 0 });
+  for (let i = 0; i < 20; i++) {
+    stepPlayer(player, { ...IDLE_INPUT, moveZ: 1, sprint: true }, 0.02, [], []);
+  }
+  stepPlayer(
+    player,
+    { ...IDLE_INPUT, moveZ: 1, sprint: true, crouch: true, crouchJustPressed: true },
+    0.02,
+    [],
+    [],
+  );
+  assert.equal(player.sliding, true);
+
+  const preCancelSpeed = Math.hypot(player.velocity.x, player.velocity.z);
+  const cancel = stepPlayer(player, { ...IDLE_INPUT, aiming: true }, 0.02, [], []);
+  assert.equal(cancel.slideCanceled, true);
+  assert.equal(player.sliding, false);
+  assert.equal(player.stance, 'stand');
+  assert.ok(Math.hypot(player.velocity.x, player.velocity.z) >= preCancelSpeed * 0.85);
+  assert.equal(player.slideCancelTimer > 0, true);
+
+  for (let i = 0; i < 4; i++) {
+    stepPlayer(player, IDLE_INPUT, 0.02, [], []);
+  }
+  const recoverySpeed = Math.hypot(player.velocity.x, player.velocity.z);
+  assert.ok(recoverySpeed > 5.5, `Expected slide-cancel momentum, got ${recoverySpeed}`);
+});
+
 

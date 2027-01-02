@@ -2100,6 +2100,7 @@ export class FpsEngine {
       diveJustPressed: this.diveJustPressed || gp.diveJustPressed,
       jumpHeld: this.keysPressed.has('Space') || gp.jumpHeld,
       jumpJustPressed: this.jumpJustPressed || gp.jumpJustPressed,
+      aiming,
       autoMantle: this.autoMantleEnabled,
     };
     this.jumpJustPressed = false;
