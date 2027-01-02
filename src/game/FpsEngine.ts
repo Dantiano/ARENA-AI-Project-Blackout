@@ -10,6 +10,15 @@ import { getLevelById } from './levelDataPool';
 import { loadWeaponGlb } from './weaponModelLoader';
 import { loadOperatorGlb, type OperatorGlbResult } from './operatorModelLoader';
 import {
+  createGunplayState,
+  registerKill as gunplayRegisterKill,
+  registerPlayerDamage,
+  updateGunplay,
+  canRegenHealth,
+  HEALTH_REGEN_RATE_PCT_SEC,
+  type GunplayState,
+} from './gunplay';
+import {
   buildBarbedFence,
   buildContainer,
   buildCrateCluster,
@@ -189,6 +198,7 @@ export class FpsEngine {
   private lastWeaponId: WeaponId = 'm9-blackout';
   private targetRuntimes: TargetRuntime[] = [];
   private operatorMixers: THREE.AnimationMixer[] = [];
+  private gunplay: GunplayState = createGunplayState();
   private targetVisuals = new Map<string, TargetVisual>();
   private beaconMesh: THREE.Mesh | null = null;
 
@@ -797,9 +807,25 @@ export class FpsEngine {
   }
 
   private registerElimination(isHeadshot: boolean, isMelee: boolean): void {
-    const result = applyKill(this.progression, { headshot: isHeadshot, melee: isMelee });
-    this.progression = result.state;
-    saveProgression(result.state);
+    const gp = this.gunplay;
+    const killResult = gunplayRegisterKill(gp, this.elapsedSec, {
+      headshot: isHeadshot,
+      melee: isMelee,
+      wasSliding: this.player.sliding,
+      wasAerial: !this.player.grounded,
+      wasNoScope: this.adsBlend < 0.5,
+      enemiesRemaining: this.enemies.filter((e) => e.hp > 0).length,
+    });
+    const progResult = applyKill(this.progression, { headshot: isHeadshot, melee: isMelee });
+    this.progression = progResult.state;
+    saveProgression(progResult.state);
+    // Multi-kill feedback triggers visual/audio systems
+    if (killResult.isMultiKill) {
+      this.triggerHaptic(0.7, 0.6, 100);
+    }
+    if (gp.hitStopSec > 0) {
+      this.triggerHaptic(0.9, 0.3, 30);
+    }
     this.emitHud(true);
   }
 
@@ -1919,7 +1945,13 @@ export class FpsEngine {
       if (this.latestGamepad.pauseJustPressed) {
         this.pauseGame();
       } else {
-        this.updatePlaying(dt);
+        const scaledDt = dt * this.gunplay.timeScale;
+        // Hit-stop: freeze gameplay but keep rendering
+        if (this.gunplay.hitStopSec > 0) {
+          this.gunplay.hitStopSec = Math.max(0, this.gunplay.hitStopSec - dt);
+        } else {
+          this.updatePlaying(scaledDt);
+        }
       }
     } else if (this.phase === 'paused') {
       if (this.latestGamepad.pauseJustPressed) {
@@ -2018,6 +2050,12 @@ export class FpsEngine {
   private updatePlaying(dt: number): void {
     this.elapsedSec += dt;
     this.weaponRoot.visible = true;
+    // Update gunplay systems (slow-mo, hit-stop, multi-kill window)
+    updateGunplay(this.gunplay, dt, this.elapsedSec);
+    // Health regen with delay: after 4s without damage, regen 20% per second
+    if (canRegenHealth(this.gunplay, this.elapsedSec) && this.player.hp < this.player.maxHp) {
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + this.player.maxHp * HEALTH_REGEN_RATE_PCT_SEC * dt);
+    }
 
     const gp = this.latestGamepad;
     if (gp.connected) {
@@ -2300,6 +2338,7 @@ export class FpsEngine {
 
         if (shotRes.hitPlayer) {
           this.player.hp = Math.max(0, this.player.hp - shotRes.damage);
+          registerPlayerDamage(this.gunplay, this.elapsedSec);
           this.playerDamageFlashSec = 0.35;
           const dx = shot.originX - this.player.position.x;
           const dz = shot.originZ - this.player.position.z;
