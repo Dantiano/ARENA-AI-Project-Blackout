@@ -258,6 +258,72 @@ function buildTacticalHand(
 }
 
 /**
+ * Builds a full first-person arm pair (right trigger arm + left support arm)
+ * that attaches to the weapon viewmodel. Unlike buildTacticalHand, this includes
+ * the upper arm, elbow, forearm and shoulder hint visible at screen edges.
+ */
+export function buildFpsArms(
+  gloveMat: THREE.Material,
+  knuckleMat: THREE.Material,
+  sleeveMat: THREE.Material,
+): THREE.Group {
+  const group = new THREE.Group();
+
+  // RIGHT ARM (trigger hand — always on the pistol grip)
+  // Forearm extends from bottom-right of screen toward the grip
+  const rArmGroup = new THREE.Group();
+  rArmGroup.position.set(0.014, -0.068, 0.026);
+  // Forearm (thicker, tapering toward wrist)
+  rArmGroup.add(makeBox(0.055, 0.055, 0.20, sleeveMat, 0.025, -0.055, 0.14, false, false));
+  rArmGroup.children[0].rotation.set(0.35, 0.1, 0.1);
+  // Elbow pad hint (slightly wider section at back)
+  rArmGroup.add(makeBox(0.065, 0.065, 0.05, sleeveMat, 0.035, -0.080, 0.22, false, false));
+  // Wrist connection
+  rArmGroup.add(makeBox(0.050, 0.048, 0.045, gloveMat, 0.018, -0.030, 0.048, false, false));
+  group.add(rArmGroup);
+
+  // LEFT ARM (support hand — on the handguard/foregrip)
+  const lArmGroup = new THREE.Group();
+  // Forearm angled from bottom-left toward the handguard
+  lArmGroup.add(makeBox(0.055, 0.055, 0.22, sleeveMat, -0.075, -0.100, -0.020, false, false));
+  lArmGroup.children[0].rotation.set(0.32, -0.35, 0.18);
+  // Elbow pad hint
+  lArmGroup.add(makeBox(0.065, 0.065, 0.05, sleeveMat, -0.095, -0.130, 0.075, false, false));
+  group.add(lArmGroup);
+
+  return group;
+}
+
+/**
+ * Adds a detailed left support hand gripping the handguard at the given position,
+ * with articulated fingers wrapped around the grip surface.
+ */
+export function addSupportHand(
+  weaponGroup: THREE.Group,
+  gloveMat: THREE.Material,
+  knuckleMat: THREE.Material,
+  sleeveMat: THREE.Material,
+  gx: number, gy: number, gz: number,
+  rotX = 0.18, rotY = 0.25, rotZ = -0.35,
+): void {
+  buildTacticalHand(weaponGroup, gx, gy, gz, -1, gloveMat, knuckleMat, sleeveMat, rotX, rotY, rotZ);
+}
+
+/**
+ * Adds a detailed right trigger hand gripping the pistol grip at the given position.
+ */
+export function addTriggerHand(
+  weaponGroup: THREE.Group,
+  gloveMat: THREE.Material,
+  knuckleMat: THREE.Material,
+  sleeveMat: THREE.Material,
+  gx: number, gy: number, gz: number,
+  rotX = -0.15, rotY = 0, rotZ = 0.06,
+): void {
+  buildTacticalHand(weaponGroup, gx, gy, gz, 1, gloveMat, knuckleMat, sleeveMat, rotX, rotY, rotZ);
+}
+
+/**
  * Builds a composite tapered concrete Jersey barrier using ExtrudeGeometry.
  */
 export function buildJerseyBarrier(

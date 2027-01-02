@@ -8,7 +8,6 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FpsAudio } from './audio';
 import { getLevelById } from './levelDataPool';
 import { loadWeaponGlb } from './weaponModelLoader';
-import { loadOperatorGlb, type OperatorGlbResult } from './operatorModelLoader';
 import {
   createGunplayState,
   registerKill as gunplayRegisterKill,
@@ -24,10 +23,8 @@ import {
   buildCrateCluster,
   buildFloodlightGenerator,
   buildFuelDrums,
-  buildK9Dog,
   buildJerseyBarrier,
   buildKnifeViewmodel,
-  buildOperatorFigure,
   buildReactiveTarget,
   buildSandbagWall,
   buildTacticalHumvee,
@@ -35,7 +32,6 @@ import {
   buildWeaponViewmodel,
   resetPropMaterialCache,
   type TargetVisual,
-  type OperatorRole,
 } from './models';
 import {
   applyLookDelta,
@@ -197,7 +193,6 @@ export class FpsEngine {
   private activeWeaponId: WeaponId = 'mk18-blackout';
   private lastWeaponId: WeaponId = 'm9-blackout';
   private targetRuntimes: TargetRuntime[] = [];
-  private operatorMixers: THREE.AnimationMixer[] = [];
   private gunplay: GunplayState = createGunplayState();
   private targetVisuals = new Map<string, TargetVisual>();
   private beaconMesh: THREE.Mesh | null = null;
@@ -893,11 +888,6 @@ export class FpsEngine {
 
   dispose(): void {
     this.disposed = true;
-    for (const mixer of this.operatorMixers) {
-      mixer.stopAllAction();
-      mixer.uncacheRoot(mixer.getRoot());
-    }
-    this.operatorMixers = [];
     if (this.rafId) cancelAnimationFrame(this.rafId);
     if (this.timerId) clearTimeout(this.timerId);
     this.resizeObserver.disconnect();
@@ -1397,38 +1387,6 @@ export class FpsEngine {
       fence.position.set(fx, 0, fz);
       this.scene.add(fence);
     }
-
-    // 21. Operator squad: GLB models loaded async, procedural fallback retained
-    const squadSpecs: Array<[OperatorRole, number, number, number, number]> = [
-      ['leader', -4.4, 0, 22.4, 0.45],
-      ['medic', -5.6, 0, 23.0, 0.55],
-      ['heavy', -3.2, 0, 22.1, 0.25],
-      ['pilot', 7.2, 0, 22.2, -0.75],
-      ['specialist', 5.8, 0, 23.0, -0.55],
-      ['sniper', -11.5, 1.8, -0.4, Math.PI],
-    ];
-    for (const [role, ox, oy, oz, oyaw] of squadSpecs) {
-      const proceduralOp = buildOperatorFigure(role, cast);
-      proceduralOp.position.set(ox, oy, oz);
-      proceduralOp.rotation.y = oyaw;
-      this.scene.add(proceduralOp);
-      if (oy === 0) this.addContactShadow(ox, oz, 0.9, 0.9);
-      loadOperatorGlb(role).then((result) => {
-        if (!result || this.disposed) return;
-        this.scene.remove(proceduralOp);
-        result.group.position.set(ox, oy, oz);
-        result.group.rotation.y = oyaw;
-        this.scene.add(result.group);
-        this.operatorMixers.push(result.mixer);
-      });
-    }
-
-    // 22. K-9 Tactical Dog beside Squad Leader
-    const k9 = buildK9Dog(cast);
-    k9.position.set(-2.1, 0, 22.8);
-    k9.rotation.y = 0.25;
-    this.scene.add(k9);
-    this.addContactShadow(-2.1, 22.8, 0.65, 1.0);
 
   }
 
@@ -2291,10 +2249,6 @@ export class FpsEngine {
 
     // Update targets & hit visuals
     stepTargets(this.targetRuntimes, dt);
-    // Update GLB operator animation mixers
-    for (const mixer of this.operatorMixers) {
-      mixer.update(dt);
-    }
     for (const rt of this.targetRuntimes) {
       const vis = this.targetVisuals.get(rt.id);
       if (!vis) continue;
