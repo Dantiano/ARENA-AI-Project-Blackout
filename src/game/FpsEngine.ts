@@ -16,15 +16,12 @@ import {
   buildFuelDrums,
   buildJerseyBarrier,
   buildKnifeViewmodel,
-  buildK9Dog,
-  buildOperatorFigure,
   buildReactiveTarget,
   buildSandbagWall,
   buildTacticalHumvee,
   buildWatchtower,
   buildWeaponViewmodel,
   resetPropMaterialCache,
-  type OperatorRole,
   type TargetVisual,
 } from './models';
 import {
@@ -1365,29 +1362,6 @@ export class FpsEngine {
       this.scene.add(fence);
     }
 
-    // 21. 5-Class Tactical Squad + Specialist (staged left/right of spawn plaza & platform overlook)
-    const squadSpecs: Array<[OperatorRole, number, number, number, number]> = [
-      ['leader', -4.4, 0, 22.4, 0.45],
-      ['medic', -5.6, 0, 23.0, 0.55],
-      ['heavy', -3.2, 0, 22.1, 0.25],
-      ['pilot', 7.2, 0, 22.2, -0.75],
-      ['specialist', 5.8, 0, 23.0, -0.55],
-      ['sniper', -11.5, 1.8, -0.4, Math.PI],
-    ];
-    for (const [role, ox, oy, oz, oyaw] of squadSpecs) {
-      const op = buildOperatorFigure(role, cast);
-      op.position.set(ox, oy, oz);
-      op.rotation.y = oyaw;
-      this.scene.add(op);
-      if (oy === 0) this.addContactShadow(ox, oz, 0.9, 0.9);
-    }
-
-    // 22. K-9 Tactical Dog (Belgian Malinois) beside Squad Leader
-    const k9 = buildK9Dog(cast);
-    k9.position.set(-2.1, 0, 22.8);
-    k9.rotation.y = 0.25;
-    this.scene.add(k9);
-    this.addContactShadow(-2.1, 22.8, 0.65, 1.0);
   }
 
   private addContactShadow(x: number, z: number, w: number, d: number): void {
