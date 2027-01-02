@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildOperatorFigure, type OperatorRole } from '../game/models';
-import { getOperatorBlockoutStats, type BlockoutStats } from '../game/assetReview';
+import { getOperatorBlockoutStats } from '../game/assetReview';
+import {
+  disposeOperatorModel,
+  getOperatorModelStats,
+  loadOperatorGlb,
+  normalizeOperatorModel,
+  type OperatorAnimationId,
+  type OperatorModelStats,
+} from '../game/operatorModelLoader';
 
 const OPERATOR_ROLES: ReadonlyArray<{ id: OperatorRole; label: string }> = [
   { id: 'leader', label: 'Líder' },
@@ -11,6 +20,14 @@ const OPERATOR_ROLES: ReadonlyArray<{ id: OperatorRole; label: string }> = [
   { id: 'pilot', label: 'Piloto' },
   { id: 'specialist', label: 'Especialista' },
 ];
+
+const OPERATOR_ANIMATIONS: ReadonlyArray<{ id: OperatorAnimationId; label: string }> = [
+  { id: 'idle', label: 'Parado' },
+  { id: 'walk', label: 'Caminhar' },
+  { id: 'run', label: 'Correr' },
+];
+
+type ModelState = 'loading' | 'realistic' | 'blockout';
 
 function Metric({ label, value }: { label: string; value: string | number }) {
   return (
@@ -26,8 +43,12 @@ export function OperatorApprovalScreen() {
   const sceneRef = useRef<THREE.Scene | null>(null);
   const operatorRef = useRef<THREE.Group | null>(null);
   const operatorTargetRef = useRef<THREE.Group | null>(null);
+  const mixerRef = useRef<THREE.AnimationMixer | null>(null);
+  const animationActionsRef = useRef<Partial<Record<OperatorAnimationId, THREE.AnimationAction | null>>>({});
   const [role, setRole] = useState<OperatorRole>('specialist');
-  const [stats, setStats] = useState<BlockoutStats | null>(null);
+  const [animation, setAnimation] = useState<OperatorAnimationId>('idle');
+  const [stats, setStats] = useState<OperatorModelStats | null>(null);
+  const [modelState, setModelState] = useState<ModelState>('loading');
   const [contextLost, setContextLost] = useState(false);
 
   useEffect(() => {
@@ -43,6 +64,7 @@ export function OperatorApprovalScreen() {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1;
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.addEventListener('webglcontextlost', (event) => {
@@ -54,6 +76,10 @@ export function OperatorApprovalScreen() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x121517);
     sceneRef.current = scene;
+
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmremGenerator.dispose();
 
     const camera = new THREE.PerspectiveCamera(
       38,
@@ -95,12 +121,14 @@ export function OperatorApprovalScreen() {
     let frameId = 0;
     const animate = () => {
       const delta = clock.getDelta();
+      mixerRef.current?.update(delta);
       if (operatorTargetRef.current) {
         operatorTargetRef.current.rotation.y += delta * 0.38;
       }
       renderer.render(scene, camera);
       frameId = requestAnimationFrame(animate);
     };
+
     animate();
 
     const resize = () => {
@@ -124,11 +152,14 @@ export function OperatorApprovalScreen() {
           else material.dispose();
         }
       });
+      scene.environment?.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       sceneRef.current = null;
       operatorRef.current = null;
       operatorTargetRef.current = null;
+      mixerRef.current = null;
+      animationActionsRef.current = {};
     };
   }, []);
 
@@ -136,14 +167,85 @@ export function OperatorApprovalScreen() {
     const scene = sceneRef.current;
     if (!scene) return;
 
-    const figure = buildOperatorFigure(role);
+    let cancelled = false;
     const previousFigure = operatorRef.current;
-    if (previousFigure) scene.remove(previousFigure);
-    scene.add(figure);
-    operatorRef.current = figure;
-    operatorTargetRef.current = figure;
-    setStats(getOperatorBlockoutStats());
+    if (previousFigure) {
+      scene.remove(previousFigure);
+      if (previousFigure.userData.modelKind === 'realistic') disposeOperatorModel(previousFigure);
+    }
+    operatorRef.current = null;
+    operatorTargetRef.current = null;
+    mixerRef.current = null;
+    animationActionsRef.current = {};
+    setModelState('loading');
+    setStats(null);
+
+    const useFallback = () => {
+      if (cancelled) return;
+      const figure = buildOperatorFigure(role);
+      scene.add(figure);
+      operatorRef.current = figure;
+      operatorTargetRef.current = figure;
+      figure.userData.modelKind = 'blockout';
+      setStats(getOperatorBlockoutStats());
+      setModelState('blockout');
+    };
+
+    const load = async () => {
+      const result = await loadOperatorGlb(role);
+      if (cancelled) {
+        disposeOperatorModel(result?.group ?? null);
+        return;
+      }
+
+      if (!result) {
+        useFallback();
+        return;
+      }
+
+      const model = new THREE.Group();
+      model.add(result.group);
+      normalizeOperatorModel(model, 1.8);
+      scene.add(model);
+      operatorRef.current = model;
+      operatorTargetRef.current = model;
+      model.userData.modelKind = 'realistic';
+      mixerRef.current = result.mixer;
+      animationActionsRef.current = {
+        idle: result.idleAction,
+        walk: result.walkAction,
+        run: result.runAction,
+      };
+      setStats(getOperatorModelStats(model));
+      setModelState('realistic');
+    };
+
+    void load();
+
+    return () => {
+      cancelled = true;
+      const currentFigure = operatorRef.current;
+      if (currentFigure) {
+        scene.remove(currentFigure);
+        if (currentFigure.userData.modelKind === 'realistic') disposeOperatorModel(currentFigure);
+      }
+      operatorRef.current = null;
+      operatorTargetRef.current = null;
+      mixerRef.current = null;
+      animationActionsRef.current = {};
+    };
   }, [role]);
+
+  useEffect(() => {
+    const mixer = mixerRef.current;
+    const nextAction = animationActionsRef.current[animation];
+    if (!mixer || !nextAction) return;
+
+    mixer.stopAllAction();
+    nextAction.reset().fadeIn(0.18).play();
+  }, [animation, modelState]);
+
+  const isRealisticModel = modelState === 'realistic';
 
   return (
     <main className="h-full w-full bg-[#0e1114] text-white">
@@ -151,7 +253,7 @@ export function OperatorApprovalScreen() {
         <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] uppercase tracking-[0.2em] text-amber-300">
-              Aprovação de Blockout · Etapa 1
+              Corpo realista · Etapa de produção
             </p>
             <h1 className="font-display text-3xl font-bold leading-none sm:text-4xl">
               Operador tático
@@ -177,9 +279,19 @@ export function OperatorApprovalScreen() {
                 </div>
               </div>
             )}
-            <div className="pointer-events-none absolute bottom-4 left-4 border border-amber-300/35 bg-black/75 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-amber-200">
-              Protótipo de silhueta · não é asset final
-            </div>
+            {modelState === 'loading' && (
+              <div className="absolute right-4 top-4 flex items-center gap-2 border border-amber-300/35 bg-black/80 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-amber-200">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-amber-300" />
+                Carregando corpo rigado
+              </div>
+            )}
+            {modelState !== 'loading' && (
+              <div className="pointer-events-none absolute bottom-4 left-4 border border-amber-300/35 bg-black/75 px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-amber-200">
+                {isRealisticModel
+                  ? 'Operador rigado · PBR · corpo completo'
+                  : 'Fallback procedural · conexão indisponível'}
+              </div>
+            )}
           </section>
 
           <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto">
@@ -204,6 +316,27 @@ export function OperatorApprovalScreen() {
             </div>
 
             <div className="border border-white/12 bg-white/[0.03] p-4">
+              <h2 className="font-display text-xl font-semibold">Animação</h2>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {OPERATOR_ANIMATIONS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={!isRealisticModel}
+                    onClick={() => setAnimation(item.id)}
+                    className={`border px-2 py-2 text-[11px] uppercase tracking-wider transition-colors ${
+                      animation === item.id && isRealisticModel
+                        ? 'border-amber-300 bg-amber-300/15 text-amber-200'
+                        : 'border-white/15 text-white/70 hover:border-amber-300/60 disabled:opacity-35 disabled:hover:border-white/15'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="border border-white/12 bg-white/[0.03] p-4">
               <h2 className="font-display text-xl font-semibold">Métricas</h2>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <Metric label="Altura" value={stats ? `${stats.heightMeters.toFixed(3)} m` : '—'} />
@@ -212,8 +345,8 @@ export function OperatorApprovalScreen() {
                 <Metric label="Vértices" value={stats?.vertices ?? '—'} />
               </div>
               <p className="mt-3 text-[11px] leading-snug text-white/55">
-                Orçamento de produção: até 12.000 triângulos e 2,1 m. Os materiais seguem leitura militar desaturada,
-              mas o modelo definitivo será exportado em GLB/GLTF a partir do Blender.
+                Modelo normalizado para 1,80 m, com solo em Y=0 e centro XZ alinhado à origem. O fallback
+                procedural permanece disponível para falha de rede ou WebView antiga.
               </p>
             </div>
 
@@ -227,10 +360,10 @@ export function OperatorApprovalScreen() {
                 />
               </div>
               <ul className="mt-3 space-y-1.5 text-[11px] leading-snug text-white/65">
+                <li>• Corpo humano completo com esqueleto de 17 ossos.</li>
+                <li>• PBR, idle, caminhada e corrida embutidos no GLB.</li>
                 <li>• Silhueta legível entre 1,7 m e 1,8 m.</li>
-                <li>• Colete modular e cabeçote compatíveis com hitzone.</li>
-                <li>• Variações de classe sem quebrar a escala.</li>
-                <li>• Produção só avança após aprovação visual.</li>
+                <li>• CC BY 4.0: “Soldier models” by vinish.dev.</li>
               </ul>
             </div>
           </aside>

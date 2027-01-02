@@ -10,6 +10,15 @@ export interface OperatorGlbResult {
   runAction: THREE.AnimationAction | null;
 }
 
+export interface OperatorModelStats {
+  heightMeters: number;
+  meshes: number;
+  triangles: number;
+  vertices: number;
+}
+
+export type OperatorAnimationId = 'idle' | 'walk' | 'run';
+
 const OPERATOR_GLB_MAP: Record<string, string> = {
   leader: 'field-officer.glb',
   medic: 'combat-medic.glb',
@@ -51,4 +60,66 @@ export function loadOperatorGlb(role: OperatorRole): Promise<OperatorGlbResult |
     idleAction?.play();
     return { group, mixer, idleAction, walkAction, runAction };
   }).catch(() => null);
+}
+
+export function normalizeOperatorModel(model: THREE.Group, targetHeight = 1.8): void {
+  model.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(model);
+  if (bounds.isEmpty()) return;
+
+  const sourceHeight = bounds.max.y - bounds.min.y;
+  if (sourceHeight > 0.001) {
+    model.scale.setScalar(targetHeight / sourceHeight);
+    model.updateMatrixWorld(true);
+  }
+
+  const scaledBounds = new THREE.Box3().setFromObject(model);
+  if (scaledBounds.isEmpty()) return;
+  const center = scaledBounds.getCenter(new THREE.Vector3());
+  model.position.x -= center.x;
+  model.position.z -= center.z;
+  model.position.y -= scaledBounds.min.y;
+  model.updateMatrixWorld(true);
+}
+
+export function getOperatorModelStats(model: THREE.Group): OperatorModelStats {
+  let meshes = 0;
+  let triangles = 0;
+  let vertices = 0;
+  const bounds = new THREE.Box3();
+
+  model.updateMatrixWorld(true);
+  model.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    meshes += 1;
+    const position = object.geometry.getAttribute('position');
+    const vertexCount = position?.count ?? 0;
+    vertices += vertexCount;
+    triangles += object.geometry.index
+      ? object.geometry.index.count / 3
+      : Math.max(0, vertexCount / 3);
+    bounds.expandByObject(object);
+  });
+
+  return {
+    heightMeters: Number(Math.max(0, bounds.max.y - bounds.min.y).toFixed(3)),
+    meshes,
+    triangles: Math.round(triangles),
+    vertices,
+  };
+}
+
+export function disposeOperatorModel(model: THREE.Group | null): void {
+  if (!model) return;
+  model.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    object.geometry.dispose();
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of materials) {
+      for (const value of Object.values(material)) {
+        if (value instanceof THREE.Texture) value.dispose();
+      }
+      material.dispose();
+    }
+  });
 }
