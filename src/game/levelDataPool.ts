@@ -179,12 +179,23 @@ export const ROTA213_LEVEL: LevelDefinition = (() => {
   };
 })();
 
+/**
+ * Night variation of the proving ground (roadmap item 23): same validated layout,
+ * re-themed for a night op lit by floodlight masts instead of the desert sun.
+ */
+export const BLACKOUT_NIGHT_LEVEL: LevelDefinition = {
+  ...PROVING_GROUND_LEVEL_REFERENCE,
+  id: 'blackout-night',
+  name: 'Setor Blackout — Noite',
+};
+
 export const LEVEL_POOL: Record<string, LevelDefinition> = {
   proving: PROVING_GROUND_LEVEL_REFERENCE,
   porto: PORT_SECTOR_LEVEL_REFERENCE,
   siroco: SIROCO_LEVEL,
   galpao40: GALPAO40_LEVEL,
   rota213: ROTA213_LEVEL,
+  'blackout-night': BLACKOUT_NIGHT_LEVEL,
 };
 
 export function getLevelById(id: string | null | undefined): LevelDefinition {

@@ -944,13 +944,14 @@ export class FpsEngine {
   // --- Scene Construction ---
 
   private setupLighting(): void {
+    const night = this.level.id === 'blackout-night';
     // Cool slate-blue sky vs muted arid-concrete ground bounce
-    const hemi = new THREE.HemisphereLight(0xd2dde6, 0x625a4c, 0.76);
+    const hemi = new THREE.HemisphereLight(night ? 0x27333f : 0xd2dde6, night ? 0x0c0f13 : 0x625a4c, night ? 0.34 : 0.76);
     hemi.position.set(0, 60, 0);
     this.scene.add(hemi);
 
-    // Warm late-afternoon directional sun key light
-    const sun = new THREE.DirectionalLight(0xffecd1, 1.82);
+    // Warm late-afternoon directional sun key light (moonlight on the night variant)
+    const sun = new THREE.DirectionalLight(night ? 0x9fb4d2 : 0xffecd1, night ? 0.48 : 1.82);
     sun.position.set(42, 58, 28);
     sun.castShadow = this.shouldCastShadows();
     sun.shadow.mapSize.width = this.getShadowMapSize();
@@ -968,7 +969,7 @@ export class FpsEngine {
     this.scene.add(sun);
 
     // Subtle cool rim/fill light from opposite side for depth readability on dark steel
-    const rim = new THREE.DirectionalLight(0x88a4bc, 0.52);
+    const rim = new THREE.DirectionalLight(night ? 0x42526a : 0x88a4bc, night ? 0.3 : 0.52);
     rim.position.set(-38, 24, -40);
     this.scene.add(rim);
   }
@@ -980,6 +981,7 @@ export class FpsEngine {
       porto: { topColor: 0x46606e, midColor: 0x7b8f9c, horizonColor: 0x8fa3ad },
       siroco: { topColor: 0x6d7f8e, midColor: 0xb3a68b, horizonColor: 0xd8ccb4 },
       rota213: { topColor: 0x525f6e, midColor: 0x7e868e, horizonColor: 0x9aa0a8 },
+      'blackout-night': { topColor: 0x0a1322, midColor: 0x141f2d, horizonColor: 0x223040 },
     };
     const palette = skyPalettes[this.level.id] ?? { topColor: 0x527594, midColor: 0x9cb1bc, horizonColor: 0xcec5b3 };
     const skyGeo = new THREE.SphereGeometry(280, 48, 28);
@@ -1016,6 +1018,52 @@ export class FpsEngine {
     this.scene.add(sky);
   }
 
+  private applyNightAtmosphere(cast: boolean): void {
+    this.beaconMesh = null;
+    this.scene.background = new THREE.Color(0x0a0e15);
+    this.scene.fog = new THREE.FogExp2(0x0a0e15, this.getTargetFogDensity() * 1.35);
+
+    const postMat = new THREE.MeshStandardMaterial({
+      color: 0x2c3238,
+      map: this.textures.paintColor,
+      roughnessMap: this.textures.paintRoughness,
+      roughness: 0.6,
+      metalness: 0.8,
+    });
+    const lampMat = new THREE.MeshStandardMaterial({
+      color: 0x201c10,
+      emissive: 0xffe9b8,
+      emissiveIntensity: 2.4,
+      roughness: 0.4,
+      metalness: 0.1,
+    });
+
+    const mastGeo = new THREE.CylinderGeometry(0.22, 0.34, 12, 8);
+    const headGeo = new THREE.BoxGeometry(1.6, 0.5, 0.9);
+    const masts: ReadonlyArray<[number, number]> = [
+      [-30, -38],
+      [30, -38],
+      [-30, 38],
+      [30, 38],
+    ];
+    for (const [x, z] of masts) {
+      const post = new THREE.Mesh(mastGeo, postMat);
+      post.position.set(x, 6, z);
+      post.castShadow = cast;
+      this.scene.add(post);
+
+      const head = new THREE.Mesh(headGeo, lampMat);
+      head.position.set(x, 12.2, z);
+      this.scene.add(head);
+
+      const beam = new THREE.SpotLight(0xffe2a8, 62, 110, 0.62, 0.55, 1.4);
+      beam.position.set(x, 12.4, z);
+      beam.target.position.set(x * 0.2, 0, z * 0.2);
+      this.scene.add(beam.target);
+      this.scene.add(beam);
+    }
+  }
+
   private buildLevelGeometry(): void {
     resetPropMaterialCache(this.textures);
     const cast = !this.isSoftwareGl;
@@ -1025,6 +1073,7 @@ export class FpsEngine {
     if (this.level.id === 'siroco') { this.buildSirocoVisuals(cast); return; }
     if (this.level.id === 'galpao40') { this.buildGalpao40Visuals(cast); return; }
     if (this.level.id === 'rota213') { this.buildRota213Visuals(cast); return; }
+    if (this.level.id === 'blackout-night') { this.applyNightAtmosphere(cast); }
 
     // 1. Extended arid terrain beyond the compound so world never floats in a void
     const outerGround = new THREE.Mesh(
