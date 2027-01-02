@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { TargetSpec, WeaponId } from './types';
 import type { ProceduralTextureSet } from './textures';
+import { createSightReticle } from './sights';
 
 function roundedBoxGeometry(w: number, h: number, d: number): THREE.BoxGeometry {
   const smallestSide = Math.max(0.004, Math.min(Math.abs(w), Math.abs(h), Math.abs(d)));
@@ -65,16 +66,7 @@ function addHolographicOptic(
   lens.position.set(ox, oy + 0.037, oz - 0.038);
   lens.rotation.x = Math.PI / 2;
   group.add(lens);
-  // Reticle: 68 MOA ring + 1 MOA dot + hash marks at 3, 6, 9 o'clock
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.009, 0.0008, 8, 24), reticleDot);
-  ring.position.set(ox, oy + 0.037, oz - 0.035);
-  group.add(ring);
-  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 8, 8), reticleDot);
-  dot.position.set(ox, oy + 0.037, oz - 0.034);
-  group.add(dot);
-  group.add(makeBox(0.004, 0.001, 0.001, reticleDot, ox - 0.009, oy + 0.037, oz - 0.035, false, false));
-  group.add(makeBox(0.004, 0.001, 0.001, reticleDot, ox + 0.009, oy + 0.037, oz - 0.035, false, false));
-  group.add(makeBox(0.001, 0.004, 0.001, reticleDot, ox, oy + 0.028, oz - 0.035, false, false));
+  group.add(createSightReticle('holo', 0.026, ox, oy + 0.037, oz - 0.035));
   // Emitter window (glowing, recessed)
   group.add(makeBox(0.014, 0.008, 0.010, emitterMat, ox, oy + 0.016, oz - 0.038, false, false));
   // Windage turret with knurled edge
@@ -131,10 +123,7 @@ function addReflexOptic(
   rearLens.position.set(ox, oy + 0.028, oz + 0.025);
   rearLens.rotation.y = Math.PI;
   group.add(rearLens);
-  // Reticle dot (center between lenses)
-  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0020, 8, 8), reticleDot);
-  dot.position.set(ox, oy + 0.028, oz);
-  group.add(dot);
+  group.add(createSightReticle('reflex', 0.020, ox, oy + 0.028, oz));
   // Elevation turret with click indicator dot
   const elev = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.010, 10), knobMat);
   elev.position.set(ox, oy + 0.046, oz);
@@ -797,9 +786,10 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     color: 0x1c2b33,
     roughness: 0.04,
     metalness: 0.95,
-    envMapIntensity: 1.4,
+    envMapIntensity: 1.2,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.28,
+    depthWrite: false,
   });
   const reticleDot = new THREE.MeshBasicMaterial({ color: 0xff9b28 });
   const flashMat = new THREE.MeshBasicMaterial({
@@ -1022,18 +1012,7 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     sunShade.rotation.x = Math.PI / 2;
     sunShade.position.set(0, 0.082, -0.29);
     group.add(sunShade);
-    // Illuminated reticle dot inside scope
-    const scopeDot = new THREE.Mesh(new THREE.SphereGeometry(0.0025, 6, 6), reticleDot);
-    scopeDot.position.set(0, 0.082, -0.10);
-    group.add(scopeDot);
-    // Crosshair lines inside scope (fine, subtle)
-    const crossMat = new THREE.MeshBasicMaterial({ color: 0x1a1a1a, transparent: true, opacity: 0.65 });
-    const crossH = new THREE.Mesh(new THREE.PlaneGeometry(0.030, 0.0012), crossMat);
-    crossH.position.set(0, 0.082, -0.10);
-    group.add(crossH);
-    const crossV = new THREE.Mesh(new THREE.PlaneGeometry(0.0012, 0.030), crossMat);
-    crossV.position.set(0, 0.082, -0.10);
-    group.add(crossV);
+    group.add(createSightReticle('scope', 0.030, 0, 0.082, -0.10));
     // Rubber eye cup at rear of scope
     const eyeCup = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.021, 0.018, 14), new THREE.MeshStandardMaterial({ color: 0x141618, roughness: 0.95, metalness: 0.0 }));
     eyeCup.rotation.x = Math.PI / 2;
@@ -1250,18 +1229,7 @@ export function buildWeaponViewmodel(weaponId: WeaponId): {
     dmrWindTurret.rotation.z = Math.PI / 2;
     dmrWindTurret.position.set(-0.028, 0.062, 0.0);
     group.add(dmrWindTurret);
-    // Illuminated reticle
-    const dmrDot = new THREE.Mesh(new THREE.SphereGeometry(0.0025, 6, 6), reticleDot);
-    dmrDot.position.set(0, 0.062, -0.08);
-    group.add(dmrDot);
-    // Crosshair lines inside scope
-    const crossMat = new THREE.MeshBasicMaterial({ color: 0x1a1a1a, transparent: true, opacity: 0.65 });
-    const crossH = new THREE.Mesh(new THREE.PlaneGeometry(0.030, 0.0012), crossMat);
-    crossH.position.set(0, 0.062, -0.08);
-    group.add(crossH);
-    const crossV = new THREE.Mesh(new THREE.PlaneGeometry(0.0012, 0.030), crossMat);
-    crossV.position.set(0, 0.062, -0.08);
-    group.add(crossV);
+    group.add(createSightReticle('scope', 0.030, 0, 0.062, -0.08));
     // Rubber eye cup
     const dmrEyeCup = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.021, 0.014, 14), new THREE.MeshStandardMaterial({ color: 0x141618, roughness: 0.95, metalness: 0.0 }));
     dmrEyeCup.rotation.x = Math.PI / 2;
